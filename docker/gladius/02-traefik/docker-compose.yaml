@@ -8,6 +8,12 @@ configs:
             loadBalancer:
               servers:
                 - url: http://10.1.1.12:9000
+  pq-tls13:
+    content: |
+      tls:
+        options:
+          pq-tls13:
+            minVersion: VersionTLS13
 networks:
   apps:
     name: apps
@@ -17,6 +23,7 @@ services:
     command:
       - --certificatesresolvers.cf.acme.caserver=https://acme-v02.api.letsencrypt.org/directory
       - --certificatesresolvers.cf.acme.dnsChallenge.provider=ovh
+      - --certificatesresolvers.cf.acme.keyType=EC384
       - --certificatesresolvers.cf.acme.storage=/certs/acme.json
       - --entryPoints.web.address=:80
       - --entryPoints.web.http.redirections.entryPoint.scheme=https
@@ -25,6 +32,7 @@ services:
       - --entrypoints.websecure.http.tls=true
       - --entrypoints.websecure.http.tls.certResolver=cf
       - --entrypoints.websecure.http.tls.domains[0].main=*.bjw-s.dev
+      - --entrypoints.websecure.http.tls.options=pq-tls13@file
       - --entrypoints.websecure.transport.respondingTimeouts.readTimeout=30m
       - --providers.docker=true
       - --providers.docker.exposedByDefault=false
@@ -32,6 +40,8 @@ services:
     configs:
       - source: truenas-s3
         target: /etc/traefik/dynamic/truenas-s3.yaml
+      - source: pq-tls13
+        target: /etc/traefik/dynamic/pq-tls13.yaml
     container_name: traefik
     environment:
       - OVH_ENDPOINT=ovh-eu
