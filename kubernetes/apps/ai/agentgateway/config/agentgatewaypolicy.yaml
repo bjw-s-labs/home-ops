@@ -17,8 +17,9 @@ spec:
     rateLimit:
       local:
         # Token budget per client, to cap runaway agent loops.
+        # A Hermes call sends about 85k tokens, so this allows about 20 calls per minute.
         - key: apiKey.client
-          tokens: 100000
+          tokens: 2000000
           unit: Minutes
 ---
 apiVersion: agentgateway.dev/v1alpha1
