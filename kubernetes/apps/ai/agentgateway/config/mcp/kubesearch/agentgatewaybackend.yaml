@@ -1,0 +1,14 @@
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: mcp-kubesearch
+spec:
+  mcp:
+    targets:
+      - name: kubesearch
+        static:
+          host: kubesearch-mcp.ai.svc.cluster.local
+          path: /mcp
+          port: 3000
+          protocol: StreamableHTTP

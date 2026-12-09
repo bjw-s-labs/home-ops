@@ -1,0 +1,14 @@
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: mcp-home-assistant
+spec:
+  mcp:
+    targets:
+      - name: home-assistant
+        static:
+          host: home-assistant-mcp.ai.svc.cluster.local
+          path: /mcp
+          port: 8086
+          protocol: StreamableHTTP

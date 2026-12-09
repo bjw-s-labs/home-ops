@@ -3,7 +3,7 @@
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: OCIRepository
 metadata:
-  name: agentgateway
+  name: agentgateway-crds
 spec:
   interval: 15m
   layerSelector:
@@ -11,4 +11,18 @@ spec:
     operation: copy
   ref:
     tag: v1.8.1
-  url: oci://cr.agentgateway.dev/charts/agentgateway-standalone
+  url: oci://cr.agentgateway.dev/charts/agentgateway-crds
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/source.toolkit.fluxcd.io/ocirepository_v1.json
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: agentgateway-controller
+spec:
+  interval: 15m
+  layerSelector:
+    mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
+    operation: copy
+  ref:
+    tag: v1.8.1
+  url: oci://cr.agentgateway.dev/charts/agentgateway

@@ -1,0 +1,14 @@
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: mcp-kguardian
+spec:
+  mcp:
+    targets:
+      - name: kguardian
+        static:
+          host: kguardian-llm-bridge.kguardian.svc.cluster.local
+          path: /mcp
+          port: 8080
+          protocol: StreamableHTTP

@@ -1,0 +1,14 @@
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: mcp-unifi-network
+spec:
+  mcp:
+    targets:
+      - name: unifi-network
+        static:
+          host: unifi-network-mcp.ai.svc.cluster.local
+          path: /mcp
+          port: 3000
+          protocol: StreamableHTTP

@@ -1,0 +1,48 @@
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: agentgateway-llm
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: agentgateway-llm
+  traffic:
+    apiKeyAuthentication:
+      mode: Strict
+      secretSelector:
+        matchLabels:
+          agentgateway.dev/api-key: llm
+    rateLimit:
+      local:
+        # Token budget per client, to cap runaway agent loops.
+        - key: apiKey.client
+          tokens: 100000
+          unit: Minutes
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: agentgateway-mcp
+spec:
+  targetSelectors:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      matchLabels:
+        agentgateway.dev/route: mcp
+  traffic:
+    # Only Hermes can use the MCP servers.
+    apiKeyAuthentication:
+      mode: Strict
+      secretRef:
+        name: agentgateway-client-hermes
+    rateLimit:
+      conditional:
+        # Tool calls per client per tool, to stop repeated tool-call loops.
+        - condition: mcp.methodName == "tools/call"
+          policy:
+            local:
+              - key: apiKey.client + "/" + mcp.tool.name
+                requests: 30
+                unit: Minutes

@@ -1,0 +1,20 @@
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: mcp-context7
+spec:
+  mcp:
+    targets:
+      - name: context7
+        static:
+          host: mcp.context7.com
+          path: /mcp
+          policies:
+            auth:
+              secretRef:
+                name: agentgateway-context7
+            tls:
+              sni: mcp.context7.com
+          port: 443
+          protocol: StreamableHTTP

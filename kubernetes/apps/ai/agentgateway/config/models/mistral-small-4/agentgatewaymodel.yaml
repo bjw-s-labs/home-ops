@@ -1,0 +1,23 @@
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayModel
+metadata:
+  name: mistral-small-4
+spec:
+  match:
+    model: mistral/small-4
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: agentgateway-llm
+      sectionName: models
+  policies:
+    auth:
+      secretRef:
+        name: agentgateway-mistral
+    transformations:
+      - expression: '"mistral-small-2603"'
+        field: model
+      - expression: '!has(llmRequest.reasoning_effort) || llmRequest.reasoning_effort == "none" ? "none" : "high"'
+        field: reasoning_effort
+  provider: Mistral
