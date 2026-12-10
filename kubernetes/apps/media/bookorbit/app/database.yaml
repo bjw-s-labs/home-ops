@@ -1,0 +1,17 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/postgresql.cnpg.io/database_v1.json
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: bookorbit
+spec:
+  cluster:
+    name: bookorbit-postgres
+  # pgvector is not a trusted extension, so the unprivileged app role cannot
+  # create it. The operator creates it here; the app's own
+  # CREATE EXTENSION IF NOT EXISTS then becomes a no-op.
+  extensions:
+    - name: vector
+      ensure: present
+  name: bookorbit
+  owner: bookorbit

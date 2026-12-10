@@ -1,0 +1,128 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: bindery
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: bindery
+  interval: 30m
+  values:
+    controllers:
+      bindery:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        pod:
+          labels:
+            egress.policy.home.arpa/internet: "true"
+          securityContext:
+            fsGroup: 2000
+            fsGroupChangePolicy: OnRootMismatch
+            runAsGroup: 2000
+            runAsNonRoot: true
+            runAsUser: 2000
+        containers:
+          app:
+            image:
+              repository: ghcr.io/vavallee/bindery
+              tag: v1.53.3@sha256:ef2f2c70c55fec187ac2a4834fa2820161dd7831503fc91e6b04f1e2e8f0d126
+            env:
+              BINDERY_PORT: &httpPort 8787
+              BINDERY_DATA_DIR: /config
+              BINDERY_DB_PATH: /config/bindery.db
+              BINDERY_LIBRARY_DIR: /library/books
+              BINDERY_DOWNLOAD_DIR: /library/downloads
+              BINDERY_TELEMETRY_DISABLED: "true"
+            probes:
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/v1/health
+                    port: *httpPort
+                  periodSeconds: 10
+                  timeoutSeconds: 2
+                  failureThreshold: 3
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/v1/health/ready
+                    port: *httpPort
+                  periodSeconds: 10
+                  timeoutSeconds: 2
+                  failureThreshold: 3
+            resources:
+              requests:
+                cpu: 10m
+                memory: 128Mi
+              limits:
+                memory: 512Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
+    networkpolicies:
+      bindery:
+        type: cilium
+        egress:
+          - toEndpoints:
+              - matchLabels:
+                  k8s:app.kubernetes.io/controller: bookorbit
+                  k8s:app.kubernetes.io/instance: bookorbit
+                  k8s:app.kubernetes.io/name: bookorbit
+            toPorts:
+              - ports:
+                  - port: "3000"
+                    protocol: TCP
+        ingress:
+          - fromEndpoints:
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: network
+                  gateway.networking.k8s.io/gateway-name: envoy-internal
+            toPorts:
+              - ports:
+                  - port: "8787"
+                    protocol: TCP
+    persistence:
+      data:
+        existingClaim: bindery
+        advancedMounts:
+          bindery:
+            app:
+              - path: /config
+      nfs-nas-media:
+        type: nfs
+        server: gladius.bjw-s.internal
+        path: /mnt/tank/media
+        advancedMounts:
+          bindery:
+            app:
+              - path: /library/books
+                subPath: Library/Main/Books/bookorbit/books
+              - path: /library/dock
+                subPath: Library/Main/Books/bookorbit/dock
+              - path: /library/downloads
+                subPath: Downloads/bindery
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
+    route:
+      app:
+        hostnames:
+          - bindery.bjw-s.dev
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+    service:
+      app:
+        ports:
+          http:
+            port: *httpPort

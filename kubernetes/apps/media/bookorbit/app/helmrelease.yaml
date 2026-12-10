@@ -1,0 +1,145 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: bookorbit
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: bookorbit
+  interval: 30m
+  values:
+    controllers:
+      bookorbit:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        pod:
+          labels:
+            egress.policy.home.arpa/internet: "true"
+          securityContext:
+            fsGroup: 2000
+            fsGroupChangePolicy: OnRootMismatch
+            runAsGroup: 2000
+            runAsNonRoot: true
+            runAsUser: 2000
+        containers:
+          app:
+            image:
+              repository: ghcr.io/bookorbit/bookorbit
+              tag: v3.11.0@sha256:4ae50b649a3625a799761bbdf9dfb8fff8e6ea83cb83a09df5f2bcd68b4e243e
+            env:
+              APP_URL: https://bookorbit.bjw-s.dev
+              BOOK_DOCK_PATH: /book-dock
+              DATABASE_URL:
+                valueFrom:
+                  secretKeyRef:
+                    name: bookorbit-postgres-app
+                    key: uri
+              LIBRARY_BROWSE_ROOT: /books
+              NODE_ENV: production
+              PUID: "2000"
+              PGID: "2000"
+              PORT: &httpPort 3000
+            envFrom:
+              - secretRef:
+                  name: bookorbit-secret
+            probes:
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/v1/health
+                    port: *httpPort
+                  periodSeconds: 10
+                  timeoutSeconds: 2
+                  failureThreshold: 3
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/v1/health
+                    port: *httpPort
+                  periodSeconds: 10
+                  timeoutSeconds: 2
+                  failureThreshold: 3
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/v1/health
+                    port: *httpPort
+                  failureThreshold: 30
+                  periodSeconds: 5
+            resources:
+              requests:
+                cpu: 100m
+                memory: 512Mi
+              limits:
+                memory: 2Gi
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
+    networkpolicies:
+      bookorbit:
+        type: cilium
+        egress:
+          - toEndpoints:
+              - matchLabels:
+                  k8s:cnpg.io/cluster: bookorbit-postgres
+            toPorts:
+              - ports:
+                  - port: "5432"
+                    protocol: TCP
+        ingress:
+          - fromEndpoints:
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: network
+                  gateway.networking.k8s.io/gateway-name: envoy-internal
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: media
+                  app.kubernetes.io/name: bindery
+            toPorts:
+              - ports:
+                  - port: "3000"
+                    protocol: TCP
+    persistence:
+      data:
+        existingClaim: bookorbit
+        advancedMounts:
+          bookorbit:
+            app:
+              - path: /data
+      nfs-nas-media:
+        type: nfs
+        server: gladius.bjw-s.internal
+        path: /mnt/tank/media
+        advancedMounts:
+          bookorbit:
+            app:
+              - path: /book-dock
+                subPath: Library/Main/Books/bookorbit/dock
+              - path: /books
+                subPath: Library/Main/Books/bookorbit/books
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
+    route:
+      app:
+        hostnames:
+          - bookorbit.bjw-s.dev
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+    service:
+      app:
+        ports:
+          http:
+            port: *httpPort
