@@ -1,0 +1,8 @@
+[Unit]
+Description=Refresh GeoIP country blocks
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/geo-block/update-country-blocks.sh "{{ blocked_countries | join(' ') }}"

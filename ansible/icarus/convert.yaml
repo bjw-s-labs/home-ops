@@ -1,0 +1,92 @@
+---
+# One-time conversion of a fresh OVH Fedora install to Fedora IoT.
+# This replaces the operating system on the disk. See README.md before you run it.
+- name: Convert Icarus to Fedora IoT
+  hosts: all
+  become: true
+  gather_facts: false
+  vars:
+    ansible_port: 22
+    ansible_user: fedora
+    ansible_python_interpreter: auto_silent
+    bootc_image: quay.io/fedora/fedora-iot:44@sha256:a30461f19731be13a48e7515e1dc5219c3bc9a8f9b26b703914362f9a4435efc
+
+  tasks:
+    - name: Check host connectivity
+      ansible.builtin.ping:
+
+    - name: Check whether the host already uses bootc or rpm-ostree
+      ansible.builtin.stat:
+        path: /run/ostree-booted
+      register: ostree_booted
+
+    - name: Stop when the host is already image-based
+      ansible.builtin.assert:
+        that:
+          - not ostree_booted.stat.exists
+        fail_msg: Icarus already runs an image-based OS. Use playbook.yaml instead.
+
+    - name: Install podman
+      ansible.builtin.dnf:
+        name: podman
+        state: present
+
+    - name: Pull the Fedora IoT image
+      ansible.builtin.command:
+        argv:
+          - podman
+          - pull
+          - "{{ bootc_image }}"
+      changed_when: false
+      when: not ansible_check_mode
+
+    - name: Install Fedora IoT over the existing root filesystem
+      ansible.builtin.command:
+        argv:
+          - podman
+          - run
+          - --rm
+          - --privileged
+          - --pid=host
+          - --security-opt
+          - label=type:unconfined_t
+          - -v
+          - /:/target
+          - -v
+          - /dev:/dev
+          - -v
+          - /var/lib/containers:/var/lib/containers
+          - "{{ bootc_image }}"
+          - bootc
+          - install
+          - to-existing-root
+          - --acknowledge-destructive
+          # Install the pinned digest, but follow the release tag for later updates.
+          - --target-imgref
+          - "{{ bootc_image | regex_replace('@sha256:.*$', '') }}"
+          - --root-ssh-authorized-keys
+          - "/target{{ '/root' if ansible_user == 'root' else '/home/' ~ ansible_user }}/.ssh/authorized_keys"
+      when: not ansible_check_mode
+
+    # The OVH user no longer exists after the reboot. Only root can log in.
+    - name: Reboot into Fedora IoT
+      ansible.builtin.command: systemctl reboot
+      async: 1
+      poll: 0
+      changed_when: true
+      when: not ansible_check_mode
+
+    - name: Wait for root login on Fedora IoT
+      ansible.builtin.wait_for_connection:
+        delay: 30
+        timeout: 1800
+      vars:
+        ansible_user: root
+      when: not ansible_check_mode
+
+    - name: Check that Fedora IoT booted
+      ansible.builtin.command: bootc status --booted
+      changed_when: false
+      vars:
+        ansible_user: root
+      when: not ansible_check_mode

@@ -1,0 +1,32 @@
+---
+name: crowdsec-bouncer
+
+services:
+  crowdsec-bouncer:
+    image: ghcr.io/bjw-s-labs/crowdsec-firewall-bouncer:0.0.38@sha256:4f0b14fa0c89899649a65d6590f5d273bd8f92af7ae9d619dc8406c057a0eb0f
+    container_name: crowdsec-bouncer
+    restart: unless-stopped
+    # The bouncer changes the host firewall and reaches the CrowdSec LAPI on 127.0.0.1:8088.
+    network_mode: host
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    environment:
+      CROWDSEC_BOUNCER_API_KEY: ${CROWDSEC_BOUNCER_API_KEY}
+    configs:
+      - source: bouncer_config
+        target: /config/crowdsec-firewall-bouncer.yaml
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+          cpus: "0.5"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+configs:
+  bouncer_config:
+    file: ./config/crowdsec-firewall-bouncer.yaml

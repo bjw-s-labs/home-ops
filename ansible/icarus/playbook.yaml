@@ -1,13 +1,31 @@
 ---
+# Icarus runs Fedora IoT. The first run after convert.yaml uses root on port 22
+# and only the users, packages, firewall and ssh tags. See README.md.
 - name: Bootstrap Icarus
   hosts: all
   become: true
   gather_facts: false
   vars:
     ansible_port: 22222
-    ansible_user: ubuntu
+    ansible_user: bjw-s
     ansible_python_interpreter: auto_silent
+    ansible_ssh_use_tty: false
+    admin_user: bjw-s
     host_ssh_port: 22222
+    layered_packages:
+      - docker-compose
+      - firewalld
+      - ipset
+      - jq
+      - moby-engine
+      - policycoreutils-python-utils
+      - python3-requests
+      - wireguard-tools
+    # Hybrid post-quantum key exchange only.
+    ssh_pq_kex_algorithms:
+      - mlkem768x25519-sha256
+      - sntrup761x25519-sha512
+      - sntrup761x25519-sha512@openssh.com
 
   tasks:
     - name: Check host connectivity
@@ -30,7 +48,7 @@
           var: doco_api_key
         - key: Infrastructure/Doco-CD/webhook_secret
           var: doco_webhook_secret
-        - key: Infrastructure/CrowdSec - Icarus Firewall Bouncer/password
+        - key: Docker/CrowdSec - Icarus Firewall Bouncer/password
           var: crowdsec_api_key
       check_mode: false
       changed_when: false
@@ -45,71 +63,169 @@
         crowdsec_api_key: "{{ secrets_raw.results[3].stdout }}"
       no_log: true
 
+    - name: users
+      tags:
+        - users
+      block:
+        - name: users | Create admin user
+          ansible.builtin.user:
+            name: "{{ admin_user }}"
+            groups: wheel
+            append: true
+            shell: /bin/bash
+
+        - name: users | Allow passwordless sudo
+          ansible.builtin.copy:
+            dest: "/etc/sudoers.d/{{ admin_user }}"
+            content: |
+              {{ admin_user }} ALL=(ALL) NOPASSWD: ALL
+            owner: root
+            group: root
+            mode: "0440"
+            validate: /usr/sbin/visudo -cf %s
+
+        # bootc installs the SSH keys from the OVH reinstall for root only.
+        - name: users | Read root authorized keys
+          ansible.builtin.slurp:
+            src: /root/.ssh/authorized_keys
+          register: root_authorized_keys
+
+        - name: users | Authorize the same keys for the admin user
+          ansible.posix.authorized_key:
+            user: "{{ admin_user }}"
+            key: "{{ root_authorized_keys.content | b64decode }}"
+            state: present
+
     - name: packages
       tags:
         - packages
       block:
-        - name: packages | Install Docker
-          ansible.builtin.shell: curl -fsSL https://get.docker.com | sh
-          args:
-            executable: /bin/bash
-            creates: /usr/bin/docker
+        # Icarus boots through BIOS GRUB. The OVH disk also has an empty EFI partition.
+        # bootupd tries to take it over at every boot, and without a mounted EFI/
+        # directory that fails and also blocks the BIOS GRUB update.
+        - name: packages | Mount the EFI partition for bootupd
+          ansible.posix.mount:
+            path: /boot/efi
+            src: LABEL=EFI
+            fstype: vfat
+            opts: umask=0077,shortname=winnt
+            state: mounted
+          register: efi_mount
 
-        - name: packages | Install ufw
-          ansible.builtin.apt:
-            name: ufw
-            state: present
-            update_cache: false
+        - name: packages | Create the EFI directory for bootupd
+          ansible.builtin.file:
+            path: /boot/efi/EFI
+            state: directory
+            mode: "0700"
+          register: efi_dir
 
-        - name: packages | Install ipset
-          ansible.builtin.apt:
-            name: ipset
-            state: present
-            update_cache: false
+        - name: packages | Update the boot loaders after preparing the EFI partition
+          ansible.builtin.systemd:
+            name: bootloader-update.service
+            state: restarted
+          when: not ansible_check_mode and (efi_mount is changed or efi_dir is changed)
 
-        - name: packages | Install WireGuard
-          ansible.builtin.apt:
-            name: wireguard-tools
-            state: present
-            update_cache: false
-
-    - name: ssh
-      tags:
-        - ssh
-      block:
-        - name: ssh | Update ssh socket config
-          ansible.builtin.replace:
-            path: /usr/lib/systemd/system/ssh.socket
-            regexp: "^(ListenStream=.+):\\d+$"
-            replace: "\\1:{{ host_ssh_port }}"
-          notify:
-            - Reload systemd daemon
-            - Restart ssh.socket
-
-        - name: ssh | Harden sshd_config
-          ansible.builtin.copy:
-            dest: /etc/ssh/sshd_config.d/01-hardening.conf
-            content: |
-              PermitRootLogin no
-              PasswordAuthentication no
-              MaxAuthTries 3
-              LoginGraceTime 20
+        # rpm-ostreed downloads and stages updates daily. A weekly timer reboots into a
+        # staged update, and greenboot rolls back a deployment that fails its health checks.
+        - name: packages | Stage OS updates automatically
+          community.general.ini_file:
+            path: /etc/rpm-ostreed.conf
+            section: Daemon
+            option: AutomaticUpdatePolicy
+            value: stage
+            no_extra_spaces: true
             owner: root
             group: root
             mode: "0644"
-          notify: Restart ssh.socket
+          register: rpm_ostreed_conf
+
+        - name: packages | Reload rpm-ostreed
+          ansible.builtin.command: rpm-ostree reload
+          changed_when: true
+          when: not ansible_check_mode and rpm_ostreed_conf is changed
+
+        - name: packages | Enable automatic update staging
+          ansible.builtin.systemd:
+            name: rpm-ostreed-automatic.timer
+            enabled: true
+            state: started
+          when: not ansible_check_mode
+
+        - name: packages | Install the weekly update reboot units
+          ansible.builtin.copy:
+            src: "templates/{{ item }}"
+            dest: "/etc/systemd/system/{{ item }}"
+            owner: root
+            group: root
+            mode: "0644"
+          loop:
+            - update-reboot.service
+            - update-reboot.timer
+          notify: Reload systemd daemon
+
+        - name: packages | Enable the weekly update reboot
+          ansible.builtin.systemd:
+            name: update-reboot.timer
+            daemon_reload: true
+            enabled: true
+            state: started
+          when: not ansible_check_mode
+
+        - name: packages | Enable greenboot health checks
+          ansible.builtin.systemd:
+            name: greenboot-healthcheck.service
+            enabled: true
+          when: not ansible_check_mode
+
+        - name: packages | Check layered packages
+          ansible.builtin.command:
+            argv: "{{ ['rpm', '-q'] + layered_packages }}"
+          register: layered_packages_installed
+          check_mode: false
+          failed_when: false
+          changed_when: false
+
+        - name: packages | Stage layered packages in the next rpm-ostree deployment
+          ansible.builtin.command:
+            argv: "{{ ['rpm-ostree', 'install', '--assumeyes', '--idempotent', '--unchanged-exit-77'] + layered_packages }}"
+          register: layered_packages_staging
+          failed_when: layered_packages_staging.rc not in [0, 77]
+          changed_when: layered_packages_staging.rc == 0
+          when: not ansible_check_mode and layered_packages_installed.rc != 0
+
+        - name: packages | Reboot into the staged rpm-ostree deployment
+          ansible.builtin.reboot:
+            msg: Rebooting Icarus into the deployment containing layered packages
+            reboot_timeout: 1800
+            test_command: rpm-ostree status --booted
+          when: not ansible_check_mode and layered_packages_staging is changed
+
+        - name: packages | Verify layered packages after reboot
+          ansible.builtin.command:
+            argv: "{{ ['rpm', '-q'] + layered_packages }}"
+          changed_when: false
+          check_mode: false
+          when: not ansible_check_mode
 
     - name: firewall
       tags:
         - firewall
       block:
+        - name: firewall | Enable firewalld
+          ansible.builtin.systemd:
+            name: firewalld.service
+            enabled: true
+            state: started
+
         - name: firewall | Allow ports
-          community.general.ufw:
-            rule: allow
-            port: "{{ item.port }}"
-            proto: "{{ item.protocol | default('tcp') }}"
+          ansible.posix.firewalld:
+            zone: public
+            port: "{{ item.port }}/{{ item.protocol | default('tcp') }}"
+            permanent: true
+            immediate: true
+            state: enabled
           loop:
-            - name: SSH
+            - name: SSH proxy (caddy-l4)
               port: 22
             - name: Host SSH
               port: "{{ host_ssh_port }}"
@@ -117,16 +233,120 @@
               port: 80
             - name: HTTPS
               port: 443
+          loop_control:
+            label: "{{ item.name }}"
 
-        - name: firewall | Enable UFW
-          community.general.ufw:
-            state: enabled
-            policy: deny
+        - name: firewall | Remove the default ssh service
+          ansible.posix.firewalld:
+            zone: public
+            service: ssh
+            permanent: true
+            immediate: true
+            state: disabled
+
+        # The bouncer container and the geo-block script use ipset match rules.
+        - name: firewall | Load ipset kernel modules at boot
+          ansible.builtin.copy:
+            dest: /etc/modules-load.d/ipset.conf
+            content: |
+              ip_set
+              ip_set_hash_net
+              xt_set
+            owner: root
+            group: root
+            mode: "0644"
+          register: ipset_modules
+
+        - name: firewall | Load ipset kernel modules now
+          ansible.builtin.systemd:
+            name: systemd-modules-load.service
+            state: restarted
+          when: not ansible_check_mode and ipset_modules is changed
+
+    - name: ssh
+      tags:
+        - ssh
+      block:
+        - name: ssh | Allow sshd on the host SSH port in SELinux
+          community.general.seport:
+            ports: "{{ host_ssh_port }}"
+            proto: tcp
+            setype: ssh_port_t
+            state: present
+
+        # Sorts before 40-redhat-crypto-policies.conf, so these values take precedence.
+        # Port 22 belongs to caddy-l4, so sshd must not listen there.
+        - name: ssh | Harden sshd_config
+          ansible.builtin.copy:
+            dest: /etc/ssh/sshd_config.d/10-icarus.conf
+            content: |
+              Port {{ host_ssh_port }}
+              PermitRootLogin no
+              PasswordAuthentication no
+              KbdInteractiveAuthentication no
+              MaxAuthTries 3
+              LoginGraceTime 20
+              KexAlgorithms {{ ssh_pq_kex_algorithms | join(',') }}
+            owner: root
+            group: root
+            mode: "0644"
+            validate: /usr/sbin/sshd -t -f %s
+          notify: Restart sshd
+
+        - name: ssh | Read effective sshd configuration
+          ansible.builtin.command: /usr/sbin/sshd -T
+          register: sshd_effective_config
+          check_mode: false
+          changed_when: false
+          when: not ansible_check_mode
+
+        - name: ssh | Require post-quantum key exchange only
+          vars:
+            sshd_kex_algorithms: >-
+              {{ (sshd_effective_config.stdout_lines | select('match', '^kexalgorithms ', ignorecase=true) | first).split(' ')[1].split(',') }}
+          ansible.builtin.assert:
+            that:
+              - sshd_kex_algorithms | difference(ssh_pq_kex_algorithms) | length == 0
+            fail_msg: "sshd allows key exchange without post-quantum protection: {{ sshd_kex_algorithms | join(',') }}"
+          when: not ansible_check_mode
+
+        - name: ssh | Require the host SSH port
+          ansible.builtin.assert:
+            that:
+              - ("port " ~ host_ssh_port) in sshd_effective_config.stdout_lines
+              - ("port 22") not in sshd_effective_config.stdout_lines
+            fail_msg: "sshd does not listen on port {{ host_ssh_port }} only"
+          when: not ansible_check_mode
 
     - name: docker
       tags:
         - docker
       block:
+        - name: docker | Create service drop-in directory
+          ansible.builtin.file:
+            path: /etc/systemd/system/docker.service.d
+            state: directory
+            owner: root
+            group: root
+            mode: "0755"
+
+        - name: docker | Start dockerd without SELinux support
+          ansible.builtin.copy:
+            src: templates/docker-no-selinux.conf
+            dest: /etc/systemd/system/docker.service.d/10-no-selinux.conf
+            owner: root
+            group: root
+            mode: "0644"
+          register: docker_dropin
+
+        - name: docker | Enable and start Docker
+          ansible.builtin.systemd:
+            name: docker.service
+            daemon_reload: true
+            enabled: true
+            state: "{{ 'restarted' if docker_dropin is changed else 'started' }}"
+          when: not ansible_check_mode
+
         - name: docker | Create edge docker network
           community.docker.docker_network:
             name: edge
@@ -143,16 +363,16 @@
           ansible.builtin.file:
             path: "{{ dococd_config_dir }}"
             state: directory
-            owner: ubuntu
-            group: ubuntu
+            owner: "{{ admin_user }}"
+            group: "{{ admin_user }}"
             mode: "0755"
 
         - name: doco-cd | Copy docker-compose app file
           ansible.builtin.copy:
             src: ../../docker/icarus/.doco-cd/docker-compose.app.yaml
             dest: "{{ dococd_config_dir }}/docker-compose.yaml"
-            owner: ubuntu
-            group: ubuntu
+            owner: "{{ admin_user }}"
+            group: "{{ admin_user }}"
             mode: "0644"
           register: compose_file
 
@@ -161,8 +381,8 @@
             dest: "{{ dococd_config_dir }}/{{ item.name }}"
             content: |
               {{ item.content }}
-            owner: ubuntu
-            group: ubuntu
+            owner: "{{ admin_user }}"
+            group: "{{ admin_user }}"
             mode: "0600"
           no_log: true
           loop:
@@ -214,6 +434,14 @@
             public_edge_private_key: "{{ public_edge_keys_raw.results[0].stdout }}"
             public_edge_server_public_key: "{{ public_edge_keys_raw.results[1].stdout }}"
           no_log: true
+
+        - name: public-edge | Create WireGuard directory
+          ansible.builtin.file:
+            path: /etc/wireguard
+            state: directory
+            owner: root
+            group: root
+            mode: "0700"
 
         - name: public-edge | Install restricted WireGuard profile
           ansible.builtin.template:
@@ -302,58 +530,15 @@
           register: capi_reg
           changed_when: "'Successfully' in capi_reg.stdout"
 
-        - name: crowdsec | Ensure /etc/apt/keyrings exists
-          ansible.builtin.file:
-            path: /etc/apt/keyrings
-            state: directory
-            mode: "0755"
-
-        - name: crowdsec | Download apt signing key
-          ansible.builtin.get_url:
-            url: https://packagecloud.io/crowdsec/crowdsec/gpgkey
-            dest: /etc/apt/keyrings/crowdsec.asc
-            mode: "0644"
-
-        - name: crowdsec | Add apt repository
-          ansible.builtin.deb822_repository:
-            name: crowdsec
-            types: deb
-            uris: https://packagecloud.io/crowdsec/crowdsec/any
-            suites: any
-            components: main
-            signed_by: /etc/apt/keyrings/crowdsec.asc
-            state: present
-          register: crowdsec_repository
-
-        - name: crowdsec | Update apt cache after repository changes
-          ansible.builtin.apt:
-            update_cache: true
-          when: crowdsec_repository.changed
-          changed_when: false
-
-        - name: crowdsec | Install host firewall bouncer
-          ansible.builtin.apt:
-            name: crowdsec-firewall-bouncer-iptables
-            state: present
-
-        - name: crowdsec | Render bouncer config
-          ansible.builtin.template:
-            src: crowdsec-firewall-bouncer.yaml.j2
-            dest: /etc/crowdsec/bouncers/crowdsec-firewall-bouncer.yaml
-            owner: root
-            group: root
-            mode: "0600"
-          notify: Restart crowdsec-firewall-bouncer
-
-        - name: crowdsec | Enable + start bouncer
-          ansible.builtin.systemd:
-            name: crowdsec-firewall-bouncer
-            enabled: true
-            state: started
-
-        - name: crowdsec | Verify bouncer is active
-          ansible.builtin.command: systemctl is-active crowdsec-firewall-bouncer
-          changed_when: false
+        # The firewall bouncer runs as a container from docker/icarus/02-crowdsec-bouncer.
+        - name: crowdsec | Wait for the firewall bouncer container
+          community.docker.docker_container_info:
+            name: crowdsec-bouncer
+          register: bouncer_info
+          until: bouncer_info.exists and bouncer_info.container.State.Running
+          retries: 30
+          delay: 10
+          when: not ansible_check_mode
 
     - name: geo-block
       tags:
@@ -384,42 +569,45 @@
             group: root
             mode: "0755"
 
+        - name: geo-block | Install service
+          ansible.builtin.template:
+            src: geo-block.service.j2
+            dest: /etc/systemd/system/geo-block.service
+            owner: root
+            group: root
+            mode: "0644"
+          notify: Reload systemd daemon
+
+        - name: geo-block | Install timer
+          ansible.builtin.copy:
+            src: templates/geo-block.timer
+            dest: /etc/systemd/system/geo-block.timer
+            owner: root
+            group: root
+            mode: "0644"
+          notify: Reload systemd daemon
+
         - name: geo-block | Run initial block update
           ansible.builtin.shell:
             cmd: /opt/geo-block/update-country-blocks.sh "{{ blocked_countries | join(' ') }}"
             creates: /opt/geo-block/zones
 
-        - name: geo-block | Create weekly cron job
-          ansible.builtin.cron:
-            name: "GeoIP country block weekly refresh"
-            minute: "0"
-            hour: "3"
-            day: "*"
-            month: "*"
-            weekday: "0"
-            job: "/opt/geo-block/update-country-blocks.sh {{ blocked_countries | join(' ') }} >> /var/log/geo-block.log 2>&1"
-            state: present
-
-        - name: geo-block | Create reboot cron job
-          ansible.builtin.cron:
-            name: "GeoIP country block restore on reboot"
-            special_time: reboot
-            job: "/opt/geo-block/update-country-blocks.sh {{ blocked_countries | join(' ') }} >> /var/log/geo-block.log 2>&1"
-            state: present
+        - name: geo-block | Enable and start timer
+          ansible.builtin.systemd:
+            name: geo-block.timer
+            daemon_reload: true
+            enabled: true
+            state: started
+          when: not ansible_check_mode
 
   handlers:
     - name: Reload systemd daemon
       ansible.builtin.systemd:
         daemon_reload: true
 
-    - name: Restart ssh.socket
-      ansible.builtin.service:
-        name: ssh.socket
-        state: restarted
-
-    - name: Restart crowdsec-firewall-bouncer
-      ansible.builtin.service:
-        name: crowdsec-firewall-bouncer
+    - name: Restart sshd
+      ansible.builtin.systemd:
+        name: sshd.service
         state: restarted
 
     - name: Stop Public Edge Route
