@@ -88,6 +88,58 @@
           check_mode: false
           when: not ansible_check_mode
 
+        # rpm-ostreed downloads and stages updates daily. A weekly timer reboots into a
+        # staged update, and greenboot rolls back a deployment that fails its health checks.
+        - name: packages | Stage OS updates automatically
+          community.general.ini_file:
+            path: /etc/rpm-ostreed.conf
+            section: Daemon
+            option: AutomaticUpdatePolicy
+            value: stage
+            no_extra_spaces: true
+            owner: root
+            group: root
+            mode: "0644"
+          register: rpm_ostreed_conf
+
+        - name: packages | Reload rpm-ostreed
+          ansible.builtin.command: rpm-ostree reload
+          changed_when: true
+          when: not ansible_check_mode and rpm_ostreed_conf is changed
+
+        - name: packages | Enable automatic update staging
+          ansible.builtin.systemd:
+            name: rpm-ostreed-automatic.timer
+            enabled: true
+            state: started
+          when: not ansible_check_mode
+
+        - name: packages | Install the weekly update reboot units
+          ansible.builtin.copy:
+            src: "templates/{{ item }}"
+            dest: "/etc/systemd/system/{{ item }}"
+            owner: root
+            group: root
+            mode: "0644"
+          loop:
+            - update-reboot.service
+            - update-reboot.timer
+          notify: Reload systemd daemon
+
+        - name: packages | Enable the weekly update reboot
+          ansible.builtin.systemd:
+            name: update-reboot.timer
+            daemon_reload: true
+            enabled: true
+            state: started
+          when: not ansible_check_mode
+
+        - name: packages | Enable greenboot health checks
+          ansible.builtin.systemd:
+            name: greenboot-healthcheck.service
+            enabled: true
+          when: not ansible_check_mode
+
     - name: network
       tags:
         - network
@@ -257,6 +309,10 @@
           when: not ansible_check_mode
 
   handlers:
+    - name: Reload systemd daemon
+      ansible.builtin.systemd:
+        daemon_reload: true
+
     - name: Restart sshd
       ansible.builtin.systemd:
         name: sshd.service

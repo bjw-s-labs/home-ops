@@ -1,0 +1,8 @@
+[Unit]
+Description=Reboot into a staged OS update
+
+[Service]
+Type=oneshot
+# Reboot only when rpm-ostreed staged a new deployment.
+ExecCondition=/bin/sh -c 'rpm-ostree status --json | jq -e "any(.deployments[]; .staged == true)" >/dev/null'
+ExecStart=/usr/bin/systemctl reboot
