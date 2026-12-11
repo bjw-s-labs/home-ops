@@ -1,0 +1,75 @@
+---
+- name: Configure Kirin
+  hosts: all
+  become: true
+  gather_facts: false
+  vars:
+    ansible_user: bjw-s
+    ansible_python_interpreter: auto_silent
+    ansible_ssh_use_tty: false
+    admin_user: bjw-s
+    # Hybrid post-quantum key exchange only.
+    ssh_pq_kex_algorithms:
+      - mlkem768x25519-sha256
+      - sntrup761x25519-sha512
+      - sntrup761x25519-sha512@openssh.com
+
+  tasks:
+    - name: Check host connectivity
+      ansible.builtin.ping:
+
+    - name: users
+      tags:
+        - users
+      block:
+        - name: users | Allow passwordless sudo
+          ansible.builtin.copy:
+            dest: "/etc/sudoers.d/{{ admin_user }}"
+            content: |
+              {{ admin_user }} ALL=(ALL) NOPASSWD: ALL
+            owner: root
+            group: root
+            mode: "0440"
+            validate: /usr/sbin/visudo -cf %s
+
+    - name: ssh
+      tags:
+        - ssh
+      block:
+        # Sorts before 40-redhat-crypto-policies.conf, so these values take precedence.
+        - name: ssh | Harden sshd_config
+          ansible.builtin.copy:
+            dest: /etc/ssh/sshd_config.d/10-kirin.conf
+            content: |
+              PermitRootLogin no
+              PasswordAuthentication no
+              KbdInteractiveAuthentication no
+              KexAlgorithms {{ ssh_pq_kex_algorithms | join(',') }}
+            owner: root
+            group: root
+            mode: "0644"
+            validate: /usr/sbin/sshd -t -f %s
+          notify: Restart sshd
+
+        - name: ssh | Read effective sshd configuration
+          ansible.builtin.command: /usr/sbin/sshd -T
+          register: sshd_effective_config
+          check_mode: false
+          changed_when: false
+          when: not ansible_check_mode
+
+        - name: ssh | Require post-quantum key exchange only
+          vars:
+            sshd_kex_algorithms: >-
+              {{ (sshd_effective_config.stdout_lines | select('match', '^kexalgorithms ', ignorecase=true) | first).split(' ')[1].split(',') }}
+          ansible.builtin.assert:
+            that:
+              - sshd_kex_algorithms | difference(ssh_pq_kex_algorithms) | length == 0
+            fail_msg: "sshd allows key exchange without post-quantum protection: {{ sshd_kex_algorithms | join(',') }}"
+          when: not ansible_check_mode
+
+  handlers:
+    - name: Restart sshd
+      ansible.builtin.systemd:
+        name: sshd.service
+        state: restarted

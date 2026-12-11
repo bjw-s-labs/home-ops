@@ -313,8 +313,8 @@
         - name: ssh | Require the host SSH port
           ansible.builtin.assert:
             that:
-              - ("port " ~ host_ssh_port) in sshd_effective_config.stdout_lines
-              - ("port 22") not in sshd_effective_config.stdout_lines
+              - ("port " ~ host_ssh_port) in (sshd_effective_config.stdout_lines | map('lower'))
+              - ("port 22") not in (sshd_effective_config.stdout_lines | map('lower'))
             fail_msg: "sshd does not listen on port {{ host_ssh_port }} only"
           when: not ansible_check_mode
 

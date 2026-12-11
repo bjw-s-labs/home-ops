@@ -6,10 +6,35 @@
   vars:
     ansible_user: truenas_admin
     ansible_python_interpreter: auto_silent
+    # Hybrid post-quantum key exchange algorithms.
+    ssh_pq_kex_algorithms:
+      - mlkem768x25519-sha256
+      - sntrup761x25519-sha512
+      - sntrup761x25519-sha512@openssh.com
 
   tasks:
     - name: Check host connectivity
       ansible.builtin.ping:
+
+    # TrueNAS middleware owns /etc/ssh, so only check its defaults here.
+    - name: ssh
+      tags:
+        - ssh
+      block:
+        - name: ssh | Read effective sshd configuration
+          ansible.builtin.command: /usr/sbin/sshd -T
+          register: sshd_effective_config
+          check_mode: false
+          changed_when: false
+
+        - name: ssh | Require post-quantum key exchange first
+          vars:
+            sshd_kex_algorithms: >-
+              {{ (sshd_effective_config.stdout_lines | select('match', '^kexalgorithms ', ignorecase=true) | first).split(' ')[1].split(',') }}
+          ansible.builtin.assert:
+            that:
+              - sshd_kex_algorithms | first in ssh_pq_kex_algorithms
+            fail_msg: "sshd does not prefer post-quantum key exchange: {{ sshd_kex_algorithms | join(',') }}"
 
     - name: Read secrets from 1Password
       ansible.builtin.shell: "op read 'op://{{ item.key }}' < /dev/null"
