@@ -59,6 +59,7 @@ The reinstall loses the Gatus uptime history. Caddy requests new certificates, a
 ## Design notes
 
 - sshd listens on port 22222. Port 22 belongs to caddy-l4, which forwards it to an SSH service at home. The port is set in `/etc/ssh/sshd_config.d/10-icarus.conf`. Image updates do not change files in `/etc`.
+- `/usr`, `/opt` and `/usr/local` come from the image and are read-only. Host files that Ansible writes go to `/etc` or `/var`: doco-cd uses `/var/opt/doco-cd`, and geo-block uses `/var/opt/geo-block`.
 - Docker comes from the Fedora `moby-engine` package. A systemd drop-in starts dockerd without `--selinux-enabled`, because CrowdSec reads `/var/log` and the journal through bind mounts.
 - The CrowdSec firewall bouncer runs as a container from `docker/icarus/02-crowdsec-bouncer`, with host networking and `NET_ADMIN`. The image `ghcr.io/bjw-s-labs/crowdsec-firewall-bouncer` comes from the container-images repository, because CrowdSec publishes no image and no rpm packages for Fedora 42 or later. Renovate updates it, and doco-cd deploys it. The playbook only registers the bouncer key with CrowdSec and loads the ipset kernel modules.
 - A systemd timer refreshes the GeoIP country blocks at boot and every Sunday.

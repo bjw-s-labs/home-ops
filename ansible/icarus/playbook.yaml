@@ -357,7 +357,7 @@
       tags:
         - doco-cd
       vars:
-        dococd_config_dir: /opt/doco-cd
+        dococd_config_dir: /var/opt/doco-cd
       block:
         - name: doco-cd | Create directory
           ansible.builtin.file:
@@ -555,7 +555,7 @@
       block:
         - name: geo-block | Create directory
           ansible.builtin.file:
-            path: /opt/geo-block
+            path: /var/opt/geo-block
             state: directory
             owner: root
             group: root
@@ -564,7 +564,7 @@
         - name: geo-block | Render update script
           ansible.builtin.template:
             src: update-country-blocks.sh.j2
-            dest: /opt/geo-block/update-country-blocks.sh
+            dest: /var/opt/geo-block/update-country-blocks.sh
             owner: root
             group: root
             mode: "0755"
@@ -589,8 +589,8 @@
 
         - name: geo-block | Run initial block update
           ansible.builtin.shell:
-            cmd: /opt/geo-block/update-country-blocks.sh "{{ blocked_countries | join(' ') }}"
-            creates: /opt/geo-block/zones
+            cmd: /var/opt/geo-block/update-country-blocks.sh "{{ blocked_countries | join(' ') }}"
+            creates: /var/opt/geo-block/zones
 
         - name: geo-block | Enable and start timer
           ansible.builtin.systemd:
