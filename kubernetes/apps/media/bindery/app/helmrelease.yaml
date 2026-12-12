@@ -81,6 +81,36 @@ spec:
               - ports:
                   - port: "3000"
                     protocol: TCP
+          - toEndpoints:
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: downloads
+                  k8s:app.kubernetes.io/controller: prowlarr
+                  k8s:app.kubernetes.io/instance: prowlarr
+                  k8s:app.kubernetes.io/name: prowlarr
+            toPorts:
+              - ports:
+                  - port: "9696"
+                    protocol: TCP
+          - toEndpoints:
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: downloads
+                  k8s:app.kubernetes.io/controller: sabnzbd
+                  k8s:app.kubernetes.io/instance: sabnzbd
+                  k8s:app.kubernetes.io/name: sabnzbd
+            toPorts:
+              - ports:
+                  - port: "8080"
+                    protocol: TCP
+          - toEndpoints:
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: downloads
+                  k8s:app.kubernetes.io/controller: qbittorrent
+                  k8s:app.kubernetes.io/instance: qbittorrent
+                  k8s:app.kubernetes.io/name: qbittorrent
+            toPorts:
+              - ports:
+                  - port: "8080"
+                    protocol: TCP
         ingress:
           - fromEndpoints:
               - matchLabels:
