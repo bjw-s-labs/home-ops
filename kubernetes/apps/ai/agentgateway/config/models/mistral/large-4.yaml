@@ -2,11 +2,11 @@
 apiVersion: agentgateway.dev/v1alpha1
 kind: AgentgatewayModel
 metadata:
-  name: chatgpt-gpt-6-2-astra
+  name: mistral-large-4
 spec:
-  baseURL: http://cliproxyapi.ai.svc.cluster.local:8317/v1
   match:
-    model: chatgpt/gpt-6.2-astra
+    model: mistral/large-4
+  visibility: Internal
   parentRefs:
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
@@ -15,8 +15,8 @@ spec:
   policies:
     auth:
       secretRef:
-        name: agentgateway-cliproxyapi
+        name: agentgateway-mistral
     transformations:
-      - expression: '"gpt-6.2-astra"'
+      - expression: '"mistral-large-4-0"'
         field: model
-  provider: OpenAI
+  provider: Mistral

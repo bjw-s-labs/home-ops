@@ -1,0 +1,47 @@
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayModel
+metadata:
+  name: openrouter-gpt-5-6-luna
+spec:
+  match:
+    model: openrouter/gpt-5.6-luna
+  visibility: Internal
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: agentgateway-llm
+      sectionName: models
+  policies:
+    auth:
+      secretRef:
+        name: agentgateway-openrouter
+    authorization:
+      action: Require
+      policy:
+        matchExpressions:
+          - 'apiKey.client == "bazarr"'
+          - >-
+            (request.method == "POST" && request.path == "/v1/chat/completions") ||
+            (request.method == "GET" && (request.path == "/v1/models" || request.path.startsWith("/v1/models/")))
+    finalTransformations:
+      # An absent CEL map key removes the field, including caller-supplied OpenRouter overrides.
+      - expression: '{}["models"]'
+        field: models
+      - expression: '{}["plugins"]'
+        field: plugins
+      - expression: '{}["preset"]'
+        field: preset
+      - expression: >-
+          {"allow_fallbacks": false, "data_collection": "deny",
+          "only": ["azure"], "order": ["azure"],
+          "zdr": true}
+        field: provider
+      - expression: '{}["route"]'
+        field: route
+      - expression: '{}["store"]'
+        field: store
+    transformations:
+      - expression: '"openai/gpt-5.6-luna"'
+        field: model
+  provider: Openrouter

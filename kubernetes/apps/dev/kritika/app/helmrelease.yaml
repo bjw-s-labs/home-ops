@@ -34,22 +34,16 @@ spec:
           webhookSecret:
             env: KRITIKA_FORGEJO_WEBHOOK_SECRET
       embedding:
-        model: openrouter/voyageai/voyage-code-4
+        model: agentgateway/qwen/qwen3-embedding-8b
         dims: 1024
       providers:
-        chatgpt:
-          type: chatgpt
-        openrouter:
-          type: openrouter
-          apiKey:
-            env: KRITIKA_OPENROUTER_API_KEY
-        litellm:
+        agentgateway:
           type: openai
           baseUrl: http://agentgateway.ai.svc.cluster.local:8080/v1
           apiKey:
-            env: KRITIKA_LITELLM_API_KEY
+            env: KRITIKA_AGENTGATEWAY_API_KEY
       review:
-        model: chatgpt/~luna-latest
+        model: agentgateway/gpt/gpt-6-luna
       trigger:
         exclude:
           - name: forks
@@ -63,7 +57,7 @@ spec:
           - 10.244.0.0/16
     env:
       # A namespace-local scoped Agent Gateway key.
-      KRITIKA_LITELLM_API_KEY:
+      KRITIKA_AGENTGATEWAY_API_KEY:
         valueFrom:
           secretKeyRef:
             name: agentgateway-kritika

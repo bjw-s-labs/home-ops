@@ -1,0 +1,171 @@
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayModel
+metadata:
+  name: gpt-gpt-5-6-luna
+spec:
+  match:
+    model: gpt/gpt-5.6-luna
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: agentgateway-llm
+      sectionName: models
+  virtualModel:
+    failover:
+      targets:
+        - modelRef:
+            name: openrouter-gpt-5-6-luna
+          priority: 0
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayModel
+metadata:
+  name: gpt-gpt-6-1-sol
+spec:
+  match:
+    model: gpt/gpt-6.1-sol
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: agentgateway-llm
+      sectionName: models
+  virtualModel:
+    failover:
+      targets:
+        - modelRef:
+            name: chatgpt-gpt-6-1-sol
+          priority: 0
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayModel
+metadata:
+  name: gpt-gpt-6-2-astra
+spec:
+  match:
+    model: gpt/gpt-6.2-astra
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: agentgateway-llm
+      sectionName: models
+  virtualModel:
+    failover:
+      targets:
+        - modelRef:
+            name: chatgpt-gpt-6-2-astra
+          priority: 0
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayModel
+metadata:
+  name: gpt-gpt-6-2-sol
+spec:
+  match:
+    model: gpt/gpt-6.2-sol
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: agentgateway-llm
+      sectionName: models
+  virtualModel:
+    failover:
+      targets:
+        - modelRef:
+            name: chatgpt-gpt-6-2-sol
+          priority: 0
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayModel
+metadata:
+  name: gpt-gpt-6-luna
+spec:
+  match:
+    model: gpt/gpt-6-luna
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: agentgateway-llm
+      sectionName: models
+  virtualModel:
+    failover:
+      targets:
+        - modelRef:
+            name: chatgpt-gpt-6-luna
+          priority: 0
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayModel
+metadata:
+  name: mistral-mistral-large-4
+spec:
+  match:
+    model: mistral/mistral-large-4
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: agentgateway-llm
+      sectionName: models
+  virtualModel:
+    failover:
+      targets:
+        - modelRef:
+            name: mistral-large-4
+          priority: 0
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayModel
+metadata:
+  name: mistral-mistral-small-4
+spec:
+  match:
+    model: mistral/mistral-small-4
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: agentgateway-llm
+      sectionName: models
+  virtualModel:
+    failover:
+      targets:
+        - modelRef:
+            name: mistral-small-4
+          priority: 0
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayModel
+metadata:
+  name: qwen-qwen4-35b-a3b
+spec:
+  match:
+    model: qwen/qwen4-35b-a3b
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: agentgateway-llm
+      sectionName: models
+  virtualModel:
+    failover:
+      targets:
+        - modelRef:
+            name: openrouter-qwen4-35b-a3b
+          priority: 0
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayModel
+metadata:
+  name: qwen-qwen3-embedding-8b
+spec:
+  match:
+    model: qwen/qwen3-embedding-8b
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: agentgateway-llm
+      sectionName: models
+  virtualModel:
+    failover:
+      targets:
+        - modelRef:
+            name: openrouter-qwen3-embedding-8b
+          priority: 0

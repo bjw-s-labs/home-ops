@@ -1,0 +1,31 @@
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayModel
+metadata:
+  name: openrouter-qwen3-embedding-8b
+spec:
+  match:
+    model: openrouter/qwen3-embedding-8b
+  visibility: Internal
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: agentgateway-llm
+      sectionName: models
+  policies:
+    auth:
+      secretRef:
+        name: agentgateway-openrouter
+    authorization:
+      action: Require
+      policy:
+        matchExpressions:
+          - 'apiKey.client == "kritika"'
+          - request.method == "POST" && request.path == "/v1/embeddings"
+    finalTransformations:
+      - expression: >-
+          {"allow_fallbacks": false, "data_collection": "deny", "zdr": true}
+        field: provider
+    transformations:
+      - expression: '"qwen/qwen3-embedding-8b"'
+        field: model
+  provider: Openrouter

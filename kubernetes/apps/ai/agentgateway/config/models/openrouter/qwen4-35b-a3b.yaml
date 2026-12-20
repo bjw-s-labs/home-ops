@@ -1,0 +1,47 @@
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayModel
+metadata:
+  name: openrouter-qwen4-35b-a3b
+spec:
+  match:
+    model: openrouter/qwen4-35b-a3b
+  visibility: Internal
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: agentgateway-llm
+      sectionName: models
+  policies:
+    auth:
+      secretRef:
+        name: agentgateway-openrouter
+    authorization:
+      action: Require
+      policy:
+        matchExpressions:
+          - 'apiKey.client == "hermes"'
+          - >-
+            (request.method == "POST" && request.path == "/v1/chat/completions") ||
+            (request.method == "GET" && (request.path == "/v1/models" || request.path.startsWith("/v1/models/")))
+    finalTransformations:
+      # An absent CEL map key removes the field, including caller-supplied OpenRouter overrides.
+      - expression: '{}["models"]'
+        field: models
+      - expression: '{}["plugins"]'
+        field: plugins
+      - expression: '{}["preset"]'
+        field: preset
+      - expression: >-
+          {"allow_fallbacks": true, "data_collection": "deny",
+          "only": ["featherless/bf16", "coreweave/bf16", "modal/fp8"], "order": ["featherless/bf16", "coreweave/bf16", "modal/fp8"],
+          "require_parameters": true, "zdr": true}
+        field: provider
+      - expression: '{}["route"]'
+        field: route
+      - expression: '{}["store"]'
+        field: store
+    transformations:
+      - expression: '"qwen/qwen4-35b-a3b"'
+        field: model
+  provider: Openrouter

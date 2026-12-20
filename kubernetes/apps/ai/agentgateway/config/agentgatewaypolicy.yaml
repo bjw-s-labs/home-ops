@@ -14,6 +14,30 @@ spec:
       secretSelector:
         matchLabels:
           agentgateway.dev/api-key: llm
+    authorization:
+      action: Require
+      policy:
+        matchExpressions:
+          # Keep model discovery available to the subtitle translator.
+          - >-
+            !has(apiKey.client) || apiKey.client != "bazarr" ||
+            (request.method == "GET" && (request.path == "/v1/models" || request.path.startsWith("/v1/models/"))) ||
+            (request.method == "POST" && request.path == "/v1/chat/completions" &&
+            llm.requestModel in ["gpt/gpt-5.6-luna", "openrouter/gpt-5.6-luna"])
+          # Hermes can call provider-independent aliases, but not concrete provider IDs.
+          # Keep the embedding alias out of this list; it is reserved for Kritika.
+          - >-
+            !has(apiKey.client) || apiKey.client != "hermes" || request.method != "POST" ||
+            llm.requestModel in [
+              "gpt/gpt-5.6-luna",
+              "gpt/gpt-6-luna",
+              "gpt/gpt-6.1-sol",
+              "gpt/gpt-6.2-astra",
+              "gpt/gpt-6.2-sol",
+              "mistral/mistral-large-4",
+              "mistral/mistral-small-4",
+              "qwen/qwen4-35b-a3b"
+            ]
     rateLimit:
       local:
         # Token budget per client, to cap runaway agent loops.
@@ -21,6 +45,29 @@ spec:
         - key: apiKey.client
           tokens: 2000000
           unit: Minutes
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: agentgateway-telemetry
+spec:
+  frontend:
+    accessLog:
+      attributes:
+        add:
+          - expression: apiKey.client
+            name: llm.client
+          - expression: llm.originalModel
+            name: llm.originalModel
+    metrics:
+      attributes:
+        add:
+          - expression: apiKey.client
+            name: llm_client
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: agentgateway
 ---
 apiVersion: agentgateway.dev/v1alpha1
 kind: AgentgatewayPolicy

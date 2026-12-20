@@ -75,6 +75,16 @@ spec:
               repository: ghcr.io/lavx/ai-subtitle-translator
               tag: v2.5.0
             env:
+              BACKEND_ORDER: openai_compatible
+              OPENAI_COMPATIBLE_API_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: agentgateway-bazarr
+                    key: api-key
+              OPENAI_COMPATIBLE_BASE_URL: http://agentgateway.ai.svc.cluster.local:8080/v1
+              OPENAI_COMPATIBLE_MODEL: gpt/gpt-5.6-luna
+              OPENAI_COMPATIBLE_PRESET: custom
+              # Keep the legacy request default until the saved Bazarr connection is migrated.
               OPENROUTER_DEFAULT_MODEL: openai/gpt-5.6-luna
             probes:
               liveness:
@@ -123,6 +133,14 @@ spec:
                     protocol: TCP
           - toEndpoints:
               - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: ai
+                  gateway.networking.k8s.io/gateway-name: agentgateway
+            toPorts:
+              - ports:
+                  - port: "8080"
+                    protocol: TCP
+          - toEndpoints:
+              - matchLabels:
                   k8s:io.kubernetes.pod.namespace: media
                   app.kubernetes.io/name: jellyfin
             toPorts:
@@ -145,6 +163,15 @@ spec:
                     protocol: TCP
       ai-subtitle-translator:
         type: cilium
+        egress:
+          - toEndpoints:
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: ai
+                  gateway.networking.k8s.io/gateway-name: agentgateway
+            toPorts:
+              - ports:
+                  - port: "8080"
+                    protocol: TCP
         endpointSelector:
           matchLabels:
             app.kubernetes.io/controller: ai-subtitle-translator

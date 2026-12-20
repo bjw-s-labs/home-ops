@@ -45,6 +45,8 @@ owned exclusively by the profile: declaring them in `/etc/hermes/config.yaml`
 causes every Dashboard config save to strip them from the profile, even though
 their runtime readers cannot inherit the managed values.
 
+The AgentGateway runbook lists the model identifiers and the profile rollout for Qwen and GPT. [Gateway model catalogue](../agentgateway/README.md#clients-and-rollout)
+
 For each profile that needs Agent Gateway credentials and the shared toolkit, merge the
 following into `/opt/data/profiles/<name>/config.yaml` (or `/opt/data/config.yaml`
 for the default profile). Preserve sibling settings such as `skills.disabled`,

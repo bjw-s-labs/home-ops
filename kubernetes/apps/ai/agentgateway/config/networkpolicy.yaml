@@ -24,11 +24,24 @@ spec:
             k8s:io.kubernetes.pod.namespace: dev
             app.kubernetes.io/name: kritika
         - matchLabels:
+            k8s:io.kubernetes.pod.namespace: downloads
+            app.kubernetes.io/controller: bazarr
+            app.kubernetes.io/instance: bazarr
+            app.kubernetes.io/name: bazarr
+        - matchLabels:
             k8s:io.kubernetes.pod.namespace: kguardian
             app.kubernetes.io/name: kguardian-llm-bridge
       toPorts:
         - ports:
             - port: "8080"
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: observability
+            app.kubernetes.io/name: prometheus
+      toPorts:
+        - ports:
+            - port: "15020"
               protocol: TCP
   egress:
     - toEntities:

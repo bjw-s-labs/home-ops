@@ -2,11 +2,12 @@
 apiVersion: agentgateway.dev/v1alpha1
 kind: AgentgatewayModel
 metadata:
-  name: chatgpt-gpt-6-luna
+  name: chatgpt-gpt-6-2-sol
 spec:
   baseURL: http://cliproxyapi.ai.svc.cluster.local:8317/v1
   match:
-    model: chatgpt/gpt-6-luna
+    model: chatgpt/gpt-6.2-sol
+  visibility: Internal
   parentRefs:
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
@@ -17,6 +18,6 @@ spec:
       secretRef:
         name: agentgateway-cliproxyapi
     transformations:
-      - expression: '"gpt-6-luna"'
+      - expression: '"gpt-6.2-sol"'
         field: model
   provider: OpenAI
