@@ -18,6 +18,6 @@ spec:
       secretRef:
         name: agentgateway-cliproxyapi
     transformations:
-      - expression: '"gpt-6-luna"'
+      - expression: llmRequest.model.stripPrefix("chatgpt/")
         field: model
   provider: OpenAI

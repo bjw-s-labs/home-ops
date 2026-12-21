@@ -6,7 +6,7 @@ metadata:
 spec:
   match:
     model: openrouter/qwen4-35b-a3b
-  visibility: Internal
+  visibility: Public
   parentRefs:
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
@@ -42,6 +42,7 @@ spec:
       - expression: '{}["store"]'
         field: store
     transformations:
-      - expression: '"qwen/qwen4-35b-a3b"'
+      - expression: >-
+          "qwen/" + llmRequest.model.stripPrefix("openrouter/")
         field: model
   provider: Openrouter

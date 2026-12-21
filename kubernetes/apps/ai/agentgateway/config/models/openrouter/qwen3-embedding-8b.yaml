@@ -26,6 +26,7 @@ spec:
           {"allow_fallbacks": false, "data_collection": "deny", "zdr": true}
         field: provider
     transformations:
-      - expression: '"qwen/qwen3-embedding-8b"'
+      - expression: >-
+          "qwen/" + llmRequest.model.stripPrefix("openrouter/")
         field: model
   provider: Openrouter

@@ -17,6 +17,7 @@ spec:
       secretRef:
         name: agentgateway-mistral
     transformations:
-      - expression: '"mistral-large-4-0"'
+      - expression: >-
+          "mistral-large-" + llmRequest.model.stripPrefix("mistral/large-") + "-0"
         field: model
   provider: Mistral

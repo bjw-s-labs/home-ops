@@ -1,0 +1,133 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: agentgateway-model-catalog
+data:
+  catalog.json: |
+    {
+      "providers": {
+        "openrouter": {
+          "models": {
+            "openai/gpt-5.6-luna": {
+              "name": "GPT-5.6 Luna",
+              "released": "2026-07-09",
+              "rates": {
+                "input": "0.20",
+                "output": "1.20",
+                "cacheRead": "0.02",
+                "cacheWrite": "0.25"
+              },
+              "limits": {
+                "context": 1050000,
+                "input": 922000,
+                "output": 128000
+              },
+              "modalities": {
+                "input": ["text", "image", "pdf"],
+                "output": ["text"]
+              },
+              "capabilities": {
+                "reasoning": true,
+                "structuredOutput": true,
+                "toolCall": true,
+                "temperature": true
+              },
+              "reasoning": {
+                "effort": ["low", "medium", "high", "xhigh", "max"]
+              }
+            },
+            "qwen/qwen3-embedding-8b": {
+              "name": "Qwen3 Embedding 8B",
+              "released": "2025-10-28",
+              "rates": {
+                "input": "0.01"
+              },
+              "limits": {
+                "context": 32768,
+                "input": 32768
+              },
+              "modalities": {
+                "input": ["text"],
+                "output": ["embedding"]
+              },
+              "endpoints": ["/embeddings"]
+            },
+            "qwen/qwen4-35b-a3b": {
+              "name": "Qwen4 35B-A3B",
+              "released": "2026-12-04",
+              "limits": {
+                "context": 1048576,
+                "output": 32768
+              },
+              "modalities": {
+                "input": ["text"],
+                "output": ["text"]
+              },
+              "capabilities": {
+                "reasoning": true,
+                "structuredOutput": true,
+                "toolCall": true
+              },
+              "reasoning": {
+                "toggle": true,
+                "effort": ["low", "high", "xhigh"]
+              }
+            }
+          }
+        },
+        "mistral": {
+          "models": {
+            "mistral-large-4-0": {
+              "name": "Mistral Large 4",
+              "released": "2026-10-05",
+              "rates": {
+                "input": "0.7",
+                "output": "2.1",
+                "cacheRead": "0.07"
+              },
+              "limits": {
+                "context": 1048576,
+                "output": 262144
+              },
+              "modalities": {
+                "input": ["text", "image", "pdf"],
+                "output": ["text"]
+              },
+              "capabilities": {
+                "reasoning": true,
+                "structuredOutput": true,
+                "toolCall": true,
+                "temperature": true
+              },
+              "reasoning": {
+                "effort": ["low", "medium", "high"]
+              }
+            }
+          }
+        },
+        "openai": {
+          "models": {
+            "gpt-6.3-astra": {
+              "name": "GPT-6.3 Astra",
+              "limits": {
+                "context": 1050000,
+                "input": 922000,
+                "output": 128000
+              },
+              "modalities": {
+                "input": ["text", "image", "audio"],
+                "output": ["text"]
+              },
+              "capabilities": {
+                "reasoning": true,
+                "structuredOutput": true,
+                "toolCall": true
+              },
+              "reasoning": {
+                "effort": ["low", "medium", "high", "xhigh", "max"]
+              }
+            }
+          }
+        }
+      }
+    }

@@ -1,5 +1,47 @@
 # AgentGateway model catalogue
 
+## Central model metadata
+
+The Gateway's built-in v1.8.1 catalogue remains authoritative wherever the
+upstream model ID matches. Fixed model transformations prevented v1.8.1 from
+associating several concrete models with those entries, so the ChatGPT and
+OpenRouter routes now use reversible transformations. This keeps the same
+upstream IDs while enabling model discovery. Mistral Small uses the same
+approach; Mistral Large has a separate overlay entry because its upstream ID
+ends in `-0` while the built-in catalogue key does not.
+
+`config/model-catalog.yaml` adds metadata only where the v1.8.1 catalogue has
+no matching entry: OpenRouter GPT-5.6 Luna and Qwen3 Embedding 8B, Qwen4
+35B-A3B, Mistral Large's upstream ID, and GPT-6.3 Astra. AgentGateway
+deep-merges overlay fields into matching built-in entries, preserving rates,
+cache rates, tiers, and descriptive fields that the overlay omits. Qwen4's
+output limit is 32,768 tokens, the lowest among its configured eligible
+OpenRouter endpoints. Its advertised input modality is text because image
+support has not been verified across all eligible endpoints. Qwen4's pricing
+is omitted because the configured endpoints have different input, output,
+and cache rates; one model-level rate would be misleading. The other overlay
+rates and capabilities come from their documented model or endpoint sources.
+GPT-6.3 Astra's token and capability metadata comes from its OpenAI model
+reference; its per-token API rates are omitted because this route uses
+CLIProxyAPI's ChatGPT subscription path, not OpenAI API billing.
+
+The concrete Qwen4 rewrite is reversible, so its metadata key
+`openrouter/qwen4-35b-a3b` resolves to the upstream OpenRouter ID
+`qwen/qwen4-35b-a3b`. The virtual model inherits the limits and capabilities
+shared by its failover target. Catalogued failover metadata is conservative:
+AgentGateway reports the smallest known limits and only capabilities shared
+by every target. The concrete Qwen4 model is visible in discovery so Hermes
+can inspect both identifiers; its existing model authorization still limits
+the concrete route and its discovery entry to the Hermes client.
+
+The authenticated `/v1/models` endpoint must be checked after Flux applies
+this change. The model metadata should appear for both
+`openrouter/qwen4-35b-a3b` and `qwen/qwen4-35b-a3b`; the virtual model's
+context window should be 1,048,576. Existing clients may cache model lists,
+so refresh their model catalogue or restart them after rollout. Hermes may
+also need its persistent model catalogue refreshed if its current 128K value
+is cached. No Hermes configuration change is needed when discovery works.
+
 The in-cluster OpenAI-compatible base URL is `http://agentgateway.ai.svc.cluster.local:8080/v1`. Clients normally use the virtual identifiers below. The concrete identifiers still select a specific provider. GPT names retain their version punctuation. The longer Mistral aliases distinguish the model family from the existing provider identifiers.
 
 | Model | Upstream provider | Upstream ID | Concrete ID | Preferred virtual ID | Failover target at priority 0 | API |
@@ -62,6 +104,9 @@ gateway_call() {
 }
 curl --disable -sS -o /dev/null -w '%{http_code}\n' "$gateway/models"
 gateway_call "$gateway/models" | jq -r '.data[].id' | sort
+  gateway_call "$gateway/models" | jq -e '
+    .data[] | select(.id == "openrouter/qwen4-35b-a3b" or .id == "qwen/qwen4-35b-a3b") |
+    {id, context_window, max_input_tokens, max_tokens, architecture, capabilities, supported_parameters, preferred_endpoints}'
 
 payload=$(jq -nc '{model:"gpt/gpt-6-luna",input:"Reply OK."}')
 gateway_call -H 'Content-Type: application/json' --data "$payload" \

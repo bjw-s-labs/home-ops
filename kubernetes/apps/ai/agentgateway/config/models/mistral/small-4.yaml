@@ -17,7 +17,8 @@ spec:
       secretRef:
         name: agentgateway-mistral
     transformations:
-      - expression: '"mistral-small-2603"'
+      - expression: >-
+          "mistral-small-2603" + llmRequest.model.stripPrefix("mistral/small-4")
         field: model
       - expression: '!has(llmRequest.reasoning_effort) || llmRequest.reasoning_effort == "none" ? "none" : "high"'
         field: reasoning_effort
