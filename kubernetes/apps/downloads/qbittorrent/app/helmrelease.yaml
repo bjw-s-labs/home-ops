@@ -15,6 +15,9 @@ spec:
         annotations:
           reloader.stakater.com/auto: "true"
         pod:
+          labels:
+            # Allow access over the internet
+            egress.policy.home.arpa/internet: "true"
           securityContext:
             fsGroup: 2000
             fsGroupChangePolicy: "OnRootMismatch"
@@ -80,6 +83,51 @@ spec:
             subPath: Downloads/qbittorrent
       tmp:
         type: emptyDir
+    networkpolicies:
+      qbittorrent:
+        type: cilium
+        endpointSelector:
+          matchLabels:
+            app.kubernetes.io/controller: qbittorrent
+            app.kubernetes.io/instance: qbittorrent
+            app.kubernetes.io/name: qbittorrent
+        ingress:
+          # Web UI and API: internal gateway plus the apps that integrate with qbittorrent
+          - fromEndpoints:
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: network
+                  gateway.networking.k8s.io/gateway-name: envoy-internal
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: downloads
+                  k8s:app.kubernetes.io/controller: radarr
+                  k8s:app.kubernetes.io/instance: radarr
+                  k8s:app.kubernetes.io/name: radarr
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: downloads
+                  k8s:app.kubernetes.io/controller: sonarr
+                  k8s:app.kubernetes.io/instance: sonarr
+                  k8s:app.kubernetes.io/name: sonarr
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: downloads
+                  k8s:app.kubernetes.io/controller: qui
+                  k8s:app.kubernetes.io/instance: qui
+                  k8s:app.kubernetes.io/name: qui
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: media
+                  k8s:app.kubernetes.io/controller: bindery
+                  k8s:app.kubernetes.io/instance: bindery
+                  k8s:app.kubernetes.io/name: bindery
+            toPorts:
+              - ports:
+                  - port: "8080"
+                    protocol: TCP
+          # Inbound BitTorrent peers. The UniFi gateway filters countries upstream
+          - fromEntities:
+              - world
+            toPorts:
+              - ports:
+                  - port: "50469"
+                    protocol: TCP
     route:
       app:
         hostnames:
