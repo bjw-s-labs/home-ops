@@ -40,10 +40,10 @@ spec:
 apiVersion: agentgateway.dev/v1alpha1
 kind: AgentgatewayModel
 metadata:
-  name: gpt-gpt-6-2-astra
+  name: gpt-gpt-6-3-astra
 spec:
   match:
-    model: gpt/gpt-6.2-astra
+    model: gpt/gpt-6.3-astra
   parentRefs:
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
@@ -53,7 +53,7 @@ spec:
     failover:
       targets:
         - modelRef:
-            name: chatgpt-gpt-6-2-astra
+            name: chatgpt-gpt-6-3-astra
           priority: 0
 ---
 apiVersion: agentgateway.dev/v1alpha1
