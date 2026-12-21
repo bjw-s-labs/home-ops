@@ -9,7 +9,8 @@ spec:
     matchLabels:
       app.kubernetes.io/name: prometheus-smartctl-exporter
   ingress:
-    # Metrics scraped by Prometheus.
+    # Metrics scraped by Prometheus: service port 80 maps to the pod's
+    # targetPort 9633, and policy applies after service translation.
     - fromEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: observability
@@ -17,5 +18,5 @@ spec:
             app.kubernetes.io/instance: kube-prometheus-stack
       toPorts:
         - ports:
-            - port: "80"
+            - port: "9633"
               protocol: TCP
