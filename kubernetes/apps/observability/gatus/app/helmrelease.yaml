@@ -71,6 +71,24 @@ spec:
                 memory: 64Mi
               limits:
                 memory: 256Mi
+    networkpolicies:
+      gatus:
+        type: cilium
+        endpointSelector:
+          matchLabels:
+            app.kubernetes.io/controller: gatus
+            app.kubernetes.io/instance: gatus
+            app.kubernetes.io/name: gatus
+        ingress:
+          # Status page: external gateway route only
+          - fromEndpoints:
+              - matchLabels:
+                  k8s:io.kubernetes.pod.namespace: network
+                  gateway.networking.k8s.io/gateway-name: envoy-external
+            toPorts:
+              - ports:
+                  - port: "8080"
+                    protocol: TCP
     persistence:
       config:
         accessMode: ReadWriteOnce
