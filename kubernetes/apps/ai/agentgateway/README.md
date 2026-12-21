@@ -12,7 +12,9 @@ ends in `-0` while the built-in catalogue key does not.
 
 `config/model-catalog.yaml` adds metadata only where the v1.8.1 catalogue has
 no matching entry: OpenRouter GPT-5.6 Luna and Qwen3 Embedding 8B, Qwen4
-35B-A3B, Mistral Large's upstream ID, and GPT-6.3 Astra. AgentGateway
+35B-A3B, Mistral Large's upstream ID, and GPT-6.3 Astra. It also narrows
+Mistral Large and Small's preferred endpoint lists to the Chat Completions
+API configured by these routes. AgentGateway
 deep-merges overlay fields into matching built-in entries, preserving rates,
 cache rates, tiers, and descriptive fields that the overlay omits. Qwen4's
 output limit is 32,768 tokens, the lowest among its configured eligible
