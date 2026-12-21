@@ -2,6 +2,44 @@
 apiVersion: agentgateway.dev/v1alpha1
 kind: AgentgatewayModel
 metadata:
+  name: mistral-mistral-5-flash
+spec:
+  match:
+    model: mistral/mistral-5-flash
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: agentgateway-llm
+      sectionName: models
+  virtualModel:
+    weighted:
+      targets:
+        - modelRef:
+            name: mistral-flash-5
+          weight: 1
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayModel
+metadata:
+  name: mistral-mistral-5-nano
+spec:
+  match:
+    model: mistral/mistral-5-nano
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: agentgateway-llm
+      sectionName: models
+  virtualModel:
+    weighted:
+      targets:
+        - modelRef:
+            name: mistral-nano-5
+          weight: 1
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayModel
+metadata:
   name: gpt-gpt-5-6-luna
 spec:
   match:

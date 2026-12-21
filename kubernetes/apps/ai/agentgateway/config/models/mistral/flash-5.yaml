@@ -1,0 +1,22 @@
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayModel
+metadata:
+  name: mistral-flash-5
+spec:
+  match:
+    model: mistral/5-flash
+  visibility: Internal
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: agentgateway-llm
+      sectionName: models
+  policies:
+    auth:
+      secretRef:
+        name: agentgateway-mistral
+    transformations:
+      - expression: '"mistral-5-flash"'
+        field: model
+  provider: Mistral
