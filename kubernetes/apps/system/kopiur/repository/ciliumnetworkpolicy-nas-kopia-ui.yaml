@@ -1,0 +1,23 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: nas-kopia-ui-ingress
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: kopiur-server
+      app.kubernetes.io/instance: nas
+  ingress:
+    # Kopia UI, served through the internal gateway route kopiur.bjw-s.dev
+    # (envoy-internal). Maintenance jobs talk to the S3 backend directly
+    # and do not connect to this server.
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: network
+            gateway.networking.k8s.io/gateway-name: envoy-internal
+      toPorts:
+        - ports:
+            - port: "51515"
+              protocol: TCP

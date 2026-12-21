@@ -1,0 +1,25 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: kopiur-webhook-ingress
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: kopiur
+      app.kubernetes.io/instance: kopiur
+      app.kubernetes.io/component: webhook
+  ingress:
+    # Admission webhook for the kopiur-validating configuration: the
+    # kube-apiserver runs as a host-network static pod, so webhook calls
+    # originate from the host identity. The service port 443 maps to the
+    # pod's targetPort 8443, and the policy applies after service
+    # translation.
+    - fromEntities:
+        - host
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "8443"
+              protocol: TCP
