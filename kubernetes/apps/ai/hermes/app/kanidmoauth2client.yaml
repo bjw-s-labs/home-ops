@@ -1,6 +1,6 @@
 ---
-# Confidential client shared by the Hermes Dashboard and native Webapp.
-# kaniop writes credentials to hermes-kanidm-oauth2-credentials; both use PKCE.
+# Confidential client for the Hermes Webapp.
+# kaniop writes credentials to hermes-kanidm-oauth2-credentials; it uses PKCE.
 # Issuer: https://idm.bjw-s.dev/oauth2/openid/hermes
 apiVersion: kaniop.rs/v1beta1
 kind: KanidmOAuth2Client
@@ -15,9 +15,8 @@ spec:
   redirectUrl:
     - https://hermes.bjw-s.dev/api/auth/oidc/callback
     - https://hermes.bjw-s.dev/auth/callback
-    - https://hermes-dash.bjw-s.dev/auth/callback
   # Every signed-in user gets full agent (shell) access. The group is managed in
-  # kanidm-provision; Kanidm restricts both interfaces.
+  # kanidm-provision; Kanidm restricts the Webapp to this group.
   scopeMap:
     - group: hermes_admins@idm.bjw-s.dev
       scopes:

@@ -65,8 +65,6 @@ spec:
               - ports:
                   - port: "9120"
                     protocol: TCP
-                  - port: "9119"
-                    protocol: TCP
     controllers:
       hermes:
         annotations:
@@ -125,14 +123,11 @@ spec:
             env:
               S6_YES_I_WANT_A_WORLD_WRITABLE_RUN_BECAUSE_KUBERNETES: "1"
               # Hermes settings
-              HERMES_DASHBOARD: "true"
-              HERMES_DASHBOARD_HOST: 0.0.0.0
               HERMES_DASHBOARD_OIDC_CLIENT_SECRET:
                 valueFrom:
                   secretKeyRef:
-                    name: hermes-kanidm-oauth2-credentials
                     key: CLIENT_SECRET
-              HERMES_DASHBOARD_PORT: "9119"
+                    name: hermes-kanidm-oauth2-credentials
               HERMES_DISABLE_LAZY_INSTALLS: "true"
               HERMES_HOME: /opt/data
               HERMES_WRITE_SAFE_ROOT: /opt/data
@@ -264,22 +259,9 @@ spec:
                 port: webapp
             timeouts:
               request: 0s
-      dashboard:
-        hostnames:
-          - hermes-dash.bjw-s.dev
-        parentRefs:
-          - name: envoy-internal
-            namespace: network
-        rules:
-          - backendRefs:
-              - identifier: app
-                port: dashboard
     service:
       app:
         ports:
           webapp:
             appProtocol: kubernetes.io/wss
             port: 9120
-          dashboard:
-            appProtocol: kubernetes.io/wss
-            port: 9119
