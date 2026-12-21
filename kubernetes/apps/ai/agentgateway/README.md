@@ -27,10 +27,9 @@ CLIProxyAPI's ChatGPT subscription path, not OpenAI API billing.
 
 The concrete Qwen4 rewrite is reversible, so its metadata key
 `openrouter/qwen4-35b-a3b` resolves to the upstream OpenRouter ID
-`qwen/qwen4-35b-a3b`. The virtual model inherits the limits and capabilities
-shared by its failover target. Catalogued failover metadata is conservative:
-AgentGateway reports the smallest known limits and only capabilities shared
-by every target. The concrete Qwen4 model is visible in discovery so Hermes
+`qwen/qwen4-35b-a3b`. Virtual aliases currently use weighted routing with one
+target at weight 1. This keeps today's routing behavior and lets AgentGateway
+resolve metadata through the virtual target. The concrete Qwen4 model is visible in discovery so Hermes
 can inspect both identifiers; its existing model authorization still limits
 the concrete route and its discovery entry to the Hermes client.
 
@@ -56,7 +55,7 @@ The in-cluster OpenAI-compatible base URL is `http://agentgateway.ai.svc.cluster
 | Qwen4 35B-A3B | OpenRouter | `qwen/qwen4-35b-a3b` | `openrouter/qwen4-35b-a3b` | `qwen/qwen4-35b-a3b` | `openrouter-qwen4-35b-a3b` | Chat Completions |
 | Qwen3 Embedding 8B | OpenRouter, strict ZDR required | `qwen/qwen3-embedding-8b` | `openrouter/qwen3-embedding-8b` | `qwen/qwen3-embedding-8b` | `openrouter-qwen3-embedding-8b` | Embeddings |
 
-The native failover configuration has one target per alias. AgentGateway v1.8.1 translates the concrete target's provider, authentication, transformations, and model authorization into its failover backend. Mistral Small still maps absent or `none` reasoning effort to `none`, and other values to `high`. Priority groups govern selection across requests based on health and latency. Multiple groups enable default health eviction, and retries are independently configured. Each alias has one gateway target. The gateway adds no retries. The Qwen target delegates provider failover to OpenRouter, within its endpoint allowlist. GPT-6 models continue through CLIProxyAPI. Before adding another target, verify checkpoint, adapters, quantization, limits, modalities, tool and reasoning behavior, API formats, privacy, and access policy. [AgentGateway failover semantics](https://agentgateway.dev/docs/kubernetes/latest/documentation/llm/models/virtual/), [v1.8.1 controller source](https://github.com/agentgateway/agentgateway/blob/v1.8.1/controller/pkg/agentgateway/translator/model_collections.go)
+Virtual aliases use weighted routing with one target at weight 1. With one target, this preserves the current provider choice and does not add gateway-level retries or failover. Mistral Small still maps absent or `none` reasoning effort to `none`, and other values to `high`. The Qwen target delegates provider failover to OpenRouter, within its endpoint allowlist. GPT-6 models continue through CLIProxyAPI. Revisit this workaround and return to native failover once the upstream pinned-target metadata fix is available in a stable AgentGateway release. Before adding multiple weighted targets, verify checkpoint, adapters, quantization, limits, modalities, tool and reasoning behavior, API formats, privacy, and access policy. [AgentGateway virtual model routing](https://agentgateway.dev/docs/kubernetes/latest/documentation/llm/models/virtual/), [v1.8.1 controller source](https://github.com/agentgateway/agentgateway/blob/v1.8.1/controller/pkg/agentgateway/translator/model_collections.go), [upstream pinned-target fix](https://github.com/agentgateway/agentgateway/pull/4659)
 
 ## OpenRouter privacy and routing
 
