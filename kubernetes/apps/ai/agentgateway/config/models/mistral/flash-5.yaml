@@ -17,6 +17,7 @@ spec:
       secretRef:
         name: agentgateway-mistral
     transformations:
-      - expression: '"mistral-5-flash"'
+      - expression: >-
+          "mistral-5-" + llmRequest.model.stripPrefix("mistral/5-")
         field: model
   provider: Mistral
