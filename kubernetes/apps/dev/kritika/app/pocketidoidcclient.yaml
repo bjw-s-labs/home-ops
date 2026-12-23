@@ -1,0 +1,26 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/pocketid.internal/pocketidoidcclient_v1alpha1.json
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDOIDCClient
+metadata:
+  name: kritika
+spec:
+  # IdP-side gate; the group CRs live in the private provisioning repo.
+  allowedUserGroups:
+    - name: kritika-admins
+      namespace: dev
+    - name: kritika-users
+      namespace: dev
+  # Must match auth.oidc in the HelmRelease: <webUrl>/auth/callback/oidc.
+  callbackUrls:
+    - https://kritika.bjw-s.dev/auth/callback/oidc
+  isPublic: false
+  launchUrl: https://kritika.bjw-s.dev
+  pkceEnabled: true
+  secret:
+    keys:
+      clientID: KRITIKA_OIDC_CLIENT_ID
+      clientSecret: KRITIKA_OIDC_CLIENT_SECRET
+    name: kritika-oidc-credentials
+  # Access is gated by allowedUserGroups; single-user homelab app.
+  skipConsent: true
