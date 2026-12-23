@@ -32,29 +32,11 @@ spec:
             runAsGroup: 2000
             fsGroup: 2000
             fsGroupChangePolicy: "OnRootMismatch"
-        initContainers:
-          # v3's Next.js client rewrites /app/client-react/.next at startup and writes runtime
-          # caches there, which fails on a read-only root filesystem (advplyr/audiobookshelf#5876).
-          # Copy the shipped build into a writable emptyDir until the base path is baked in at
-          # image build time (advplyr/audiobookshelf#5877).
-          copy-client-build:
-            image: &image
-              repository: ghcr.io/advplyr/audiobookshelf
-              tag: 3.0.1@sha256:75bb72d40f0bc36791f24c3a1aef95cd4ddab3e1e39ad5eab9ea4fca91a9ef69
-            command:
-              - /bin/sh
-              - -c
-              - >-
-                cp -R /app/client-react/.next/. /client-build/
-            securityContext:
-              allowPrivilegeEscalation: false
-              readOnlyRootFilesystem: true
-              capabilities:
-                drop:
-                  - ALL
         containers:
           app:
-            image: *image
+            image:
+              repository: ghcr.io/advplyr/audiobookshelf
+              tag: 3.0.1@sha256:75bb72d40f0bc36791f24c3a1aef95cd4ddab3e1e39ad5eab9ea4fca91a9ef69
             env:
               AUDIOBOOKSHELF_UID: 2000
               AUDIOBOOKSHELF_GID: 2000
@@ -121,14 +103,6 @@ spec:
             app:
               - path: /data/nas-media/Library
                 subPath: Library
-      client-build:
-        type: emptyDir
-        advancedMounts:
-          audiobookshelf:
-            app:
-              - path: /app/client-react/.next
-            copy-client-build:
-              - path: /client-build
     route:
       app:
         hostnames:
