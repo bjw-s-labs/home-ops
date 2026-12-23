@@ -38,8 +38,9 @@ spec:
                     key: uri
               DISABLE_LOCAL_AUTH: 1
               LOG_FORMAT: json
-              OAUTH2_OIDC_DISCOVERY_ENDPOINT: https://idm.bjw-s.dev/oauth2/openid/miniflux
-              OAUTH2_OIDC_PROVIDER_NAME: Kanidm
+              # go-oidc appends /.well-known/openid-configuration; base URL only.
+              OAUTH2_OIDC_DISCOVERY_ENDPOINT: https://auth.bjw-s.dev
+              OAUTH2_OIDC_PROVIDER_NAME: Pocket ID
               OAUTH2_PROVIDER: oidc
               OAUTH2_REDIRECT_URL: https://miniflux.bjw-s.dev/oauth2/oidc/callback
               # BOOTSTRAP ONLY -- Keeping this on 1 afterwards it is a liability:
@@ -58,7 +59,7 @@ spec:
               WORKER_POOL_SIZE: 5
             envFrom:
               - secretRef:
-                  name: miniflux-kanidm-oauth2-credentials
+                  name: miniflux-oidc-credentials
             probes:
               liveness:
                 enabled: true
@@ -113,16 +114,17 @@ spec:
               - ports:
                   - port: "5432"
                     protocol: TCP
+          # Envoy egress uses 10443 even though the Gateway listener is 443.
           - toEndpoints:
               - matchLabels:
                   k8s:io.kubernetes.pod.namespace: network
-                  gateway.networking.k8s.io/gateway-name: envoy-external
+                  gateway.networking.k8s.io/gateway-name: envoy-internal
             toPorts:
               - ports:
                   - port: "10443"
                     protocol: TCP
                 serverNames:
-                  - idm.bjw-s.dev
+                  - auth.bjw-s.dev
         ingress:
           - fromEndpoints:
               - matchLabels:

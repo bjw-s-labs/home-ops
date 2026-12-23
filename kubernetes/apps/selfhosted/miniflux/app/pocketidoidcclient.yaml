@@ -1,0 +1,24 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/pocketid.internal/pocketidoidcclient_v1alpha1.json
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDOIDCClient
+metadata:
+  name: miniflux
+spec:
+  # IdP-side gate; the group CR lives in the private provisioning repo.
+  allowedUserGroups:
+    - name: miniflux-users
+      namespace: selfhosted
+  # Must match OAUTH2_REDIRECT_URL in the HelmRelease.
+  callbackUrls:
+    - https://miniflux.bjw-s.dev/oauth2/oidc/callback
+  isPublic: false
+  launchUrl: https://miniflux.bjw-s.dev
+  pkceEnabled: true
+  secret:
+    keys:
+      clientID: OAUTH2_CLIENT_ID
+      clientSecret: OAUTH2_CLIENT_SECRET
+    name: miniflux-oidc-credentials
+  # Access is gated by allowedUserGroups; single-user homelab app.
+  skipConsent: true

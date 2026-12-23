@@ -3,14 +3,14 @@
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
-  name: forgejo-kanidm-provision
+  name: forgejo-pocket-id-provision
 spec:
   refreshInterval: 30m
   secretStoreRef:
     kind: ClusterSecretStore
     name: onepassword-connect
   target:
-    name: forgejo-kanidm-provision
+    name: forgejo-pocket-id-provision
     template:
       type: Opaque
       engineVersion: v2
@@ -20,29 +20,31 @@ spec:
   data:
     - secretKey: privateKey
       remoteRef:
-        key: Forgejo - Kanidm Provision - Flux
+        key: Forgejo - idm-provision - Flux
         property: private_key
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/source.toolkit.fluxcd.io/gitrepository_v1.json
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: GitRepository
 metadata:
-  name: kanidm-provision
+  name: pocket-id-provision
 spec:
   interval: 1h
-  url: ssh://git@git.bjw-s.dev/bjw-s-labs/kanidm-provision.git
+  url: ssh://git@git.bjw-s.dev/bjw-s-labs/idm-provision.git
   ref:
     branch: main
   secretRef:
-    name: forgejo-kanidm-provision
+    name: forgejo-pocket-id-provision
 ---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kustomize.toolkit.fluxcd.io/kustomization_v1.json
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: kanidm-provision
+  name: pocket-id-provision
 spec:
   interval: 1h
+  path: ./pocket-id
   prune: true
   sourceRef:
     kind: GitRepository
-    name: kanidm-provision
+    name: pocket-id-provision

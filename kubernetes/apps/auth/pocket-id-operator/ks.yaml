@@ -1,0 +1,57 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: pocket-id-operator
+spec:
+  healthChecks:
+    - apiVersion: helm.toolkit.fluxcd.io/v2
+      kind: HelmRelease
+      name: pocket-id-operator
+      namespace: auth
+  interval: 1h
+  path: "./kubernetes/apps/auth/pocket-id-operator/app"
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: auth
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: pocket-id-instance
+spec:
+  components:
+    - ../../../../components/kopiur/backup
+  dependsOn:
+    - name: pocket-id-operator
+      namespace: auth
+  healthChecks:
+    - apiVersion: pocketid.internal/v1alpha1
+      kind: PocketIDInstance
+      name: pocket-id
+      namespace: auth
+  healthCheckExprs:
+    - apiVersion: pocketid.internal/v1alpha1
+      kind: PocketIDInstance
+      current: status.conditions.exists(c, c.type == "Ready" && c.status == "True")
+      failed: status.conditions.exists(c, c.type == "Ready" && c.status == "False")
+  interval: 1h
+  path: "./kubernetes/apps/auth/pocket-id-operator/instance"
+  # Mover must run as the Pocket-ID workload UID (65534).
+  postBuild:
+    substitute:
+      APP: pocket-id
+      KOPIUR_CAPACITY: 1Gi
+      KOPIUR_MOVER_GID: "65534"
+      KOPIUR_MOVER_UID: "65534"
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: auth

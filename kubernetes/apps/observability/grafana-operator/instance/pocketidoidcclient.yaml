@@ -1,0 +1,21 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/pocketid.internal/pocketidoidcclient_v1alpha1.json
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDOIDCClient
+metadata:
+  name: grafana
+spec:
+  allowedUserGroups:
+    - name: grafana-admins
+      namespace: observability
+  callbackUrls:
+    - https://grafana.bjw-s.dev/login/generic_oauth
+  isPublic: false
+  launchUrl: https://grafana.bjw-s.dev
+  pkceEnabled: true
+  secret:
+    keys:
+      clientID: CLIENT_ID
+      clientSecret: CLIENT_SECRET
+    name: grafana-oidc-credentials
+  skipConsent: true

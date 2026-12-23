@@ -21,16 +21,18 @@ spec:
       allow_assign_grafana_admin: "true"
       allow_sign_up: "true"
       auto_login: "true"
-      api_url: https://idm.bjw-s.dev/oauth2/openid/grafana/userinfo
-      auth_url: https://idm.bjw-s.dev/ui/oauth2
+      api_url: https://auth.bjw-s.dev/api/oidc/userinfo
+      auth_url: https://auth.bjw-s.dev/authorize
       client_id: $__env{GF_AUTH_GENERIC_OAUTH_CLIENT_ID}
       client_secret: $__env{GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET}
+      # Pocket-ID serves no email claim; the attribute keeps Grafana off its /emails probe.
+      email_attribute_path: preferred_username
       enabled: "true"
-      name: Kanidm
-      role_attribute_path: "contains(groups[*], 'grafana_admins@idm.bjw-s.dev') && 'GrafanaAdmin' || 'None'"
+      name: Pocket ID
+      role_attribute_path: "contains(groups[*], 'grafana-admins') && 'GrafanaAdmin' || 'None'"
       role_attribute_strict: "true"
-      scopes: openid profile email groups
-      token_url: https://idm.bjw-s.dev/oauth2/token
+      scopes: openid profile groups
+      token_url: https://auth.bjw-s.dev/api/oidc/token
       use_pkce: "true"
     log:
       mode: console
@@ -59,13 +61,13 @@ spec:
                 - name: GF_AUTH_GENERIC_OAUTH_CLIENT_ID
                   valueFrom:
                     secretKeyRef:
-                      name: grafana-kanidm-oauth2-credentials
-                      key: key
+                      name: grafana-oidc-credentials
+                      key: CLIENT_ID
                 - name: GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET
                   valueFrom:
                     secretKeyRef:
-                      name: grafana-kanidm-oauth2-credentials
-                      key: secret
+                      name: grafana-oidc-credentials
+                      key: CLIENT_SECRET
               securityContext:
                 allowPrivilegeEscalation: false
                 readOnlyRootFilesystem: true

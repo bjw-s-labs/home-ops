@@ -1,0 +1,22 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/pocketid.internal/pocketidoidcclient_v1alpha1.json
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDOIDCClient
+metadata:
+  name: zot
+spec:
+  allowedUserGroups:
+    - name: registry-ui-users
+      namespace: auth
+  callbackUrls:
+    - https://registry.bjw-s.dev/zot/auth/callback/oidc
+  isPublic: false
+  launchUrl: https://registry.bjw-s.dev
+  # Zot does not send code_challenge; Pocket-ID rejects it while the switch is on.
+  pkceEnabled: false
+  secret:
+    keys:
+      clientID: CLIENT_ID
+      clientSecret: CLIENT_SECRET
+    name: zot-oidc-credentials
+  skipConsent: true

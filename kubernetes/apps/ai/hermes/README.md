@@ -9,7 +9,7 @@ s6 supervisor. `gateway run` starts the gateway, which serves the Webapp. The
 upstream standalone Dashboard is deprecated and being removed, so this
 deployment no longer runs it; the Webapp replaces it.
 
-Connect Hermes Desktop to `https://hermes.bjw-s.dev` and sign in through Kanidm.
+Connect Hermes Desktop to `https://hermes.bjw-s.dev` and sign in through Pocket-ID.
 This endpoint uses the gateway's live session authority.
 
 ## Image and authentication
@@ -17,9 +17,9 @@ This endpoint uses the gateway's live session authority.
 The backend uses upstream development revision
 `7020ea3e96c3fdbc768c5296493e186df46f075b`, not a stable release. Its published
 multi-architecture image includes the prebuilt Webapp and confidential OIDC
-support. The Webapp uses the existing Kanidm confidential client and generated
-Secret, using `/auth/callback` on its hostname. Kanidm's
-scope map restricts access to `hermes_admins`. Every admitted account has full
+support. The Webapp uses the existing Pocket-ID confidential client and generated
+Secret, using `/auth/callback` on its hostname. Pocket-ID restricts access to the
+`hermes-admins` group. Every admitted account has full
 agent access. The gateway Webapp reads its OIDC provider from `dashboard.oauth`
 and its client secret from `HERMES_DASHBOARD_OIDC_CLIENT_SECRET`.
 
@@ -173,8 +173,8 @@ After Flux deploys the PR, check:
 
 1. All init containers complete and the gateway heartbeat stays fresh.
 2. The Webapp's `/api/status` reports `auth_required: true` and lists
-   `self-hosted` in `auth_providers`. A permitted Kanidm account can sign in.
-3. An account outside `hermes_admins` cannot obtain access.
+   `self-hosted` in `auth_providers`. A permitted Pocket-ID account can sign in.
+3. An account outside `hermes-admins` cannot obtain access.
 4. The Webapp lists the intended profiles and can create a chat, stream a reply,
    and continue it after a browser reload. Check old-session adoption separately;
    visibility of history does not prove interactive continuation.

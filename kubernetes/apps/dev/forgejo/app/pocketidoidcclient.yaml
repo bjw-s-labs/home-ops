@@ -1,0 +1,25 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/pocketid.internal/pocketidoidcclient_v1alpha1.json
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDOIDCClient
+metadata:
+  name: forgejo
+spec:
+  allowedUserGroups:
+    - name: forgejo-admins
+      namespace: dev
+    - name: forgejo-users
+      namespace: dev
+  # Must match the 'pocketid' oauth entry in the HelmRelease.
+  callbackUrls:
+    - https://git.bjw-s.dev/user/oauth2/pocketid/callback
+  isPublic: false
+  launchUrl: https://git.bjw-s.dev
+  pkceEnabled: true
+  secret:
+    # The forgejo chart reads exactly these key names from existingSecret.
+    keys:
+      clientID: key
+      clientSecret: secret
+    name: forgejo-oidc-credentials
+  skipConsent: true

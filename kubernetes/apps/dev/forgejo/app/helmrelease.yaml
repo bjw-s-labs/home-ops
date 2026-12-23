@@ -102,13 +102,13 @@ spec:
               name: forgejo-postgres-app
               key: password
       oauth:
-        - name: kanidm
-          adminGroup: forgejo_admins@idm.bjw-s.dev
-          autoDiscoverUrl: https://idm.bjw-s.dev/oauth2/openid/forgejo/.well-known/openid-configuration
-          existingSecret: forgejo-kanidm-oauth2-credentials
+        - name: pocketid
+          adminGroup: forgejo-admins
+          autoDiscoverUrl: https://auth.bjw-s.dev/.well-known/openid-configuration
+          existingSecret: forgejo-oidc-credentials
           groupClaimName: groups
           provider: openidConnect
-          scopes: profile email groups
+          scopes: openid profile email groups
     extraContainerVolumeMounts:
       - name: signing-key
         mountPath: /data/signing

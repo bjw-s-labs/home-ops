@@ -1,0 +1,32 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/pocketid.internal/pocketidinstance_v1alpha1.json
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDInstance
+metadata:
+  name: pocket-id
+spec:
+  appUrl: https://auth.bjw-s.dev
+  encryptionKey:
+    valueFrom:
+      secretKeyRef:
+        name: pocket-id-encryption
+        key: key
+  # Pinned to the version operator 1.2.0 was tested against; Renovate tracks it.
+  image: ghcr.io/pocket-id/pocket-id:v3.3.0
+  metrics:
+    enabled: true
+  persistence:
+    enabled: true
+    # The kopiur claim from ks.yaml; the operator mounts it and drops its default.
+    existingClaim: pocket-id
+  route:
+    enabled: true
+    parentRefs:
+      - name: envoy-internal
+        namespace: network
+  timezone: Europe/Amsterdam
+  userManagement:
+    allowOwnAccountEdit: true
+    allowUserSignups: disabled
+    # No emails: personal data stays out of git and no SMTP is configured.
+    requireUserEmail: false
