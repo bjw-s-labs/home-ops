@@ -14,8 +14,6 @@ spec:
         - all
       toPorts:
         - ports:
-            - port: "10022"
-              protocol: TCP
             - port: "10080"
               protocol: TCP
             - port: "10443"
@@ -28,14 +26,12 @@ spec:
               protocol: TCP
             - port: "19003"
               protocol: TCP
-    # These unprivileged Gateway ports remain :8022/:8080/:8443 on the dataplane.
+    # These unprivileged Gateway ports remain :8080/:8443 on the dataplane.
     # Match the real TCP source before Envoy reads any PROXY v2 metadata.
     - fromCIDR:
         - 10.254.45.2/32
       toPorts:
         - ports:
-            - port: "8022"
-              protocol: TCP
             - port: "8080"
               protocol: TCP
             - port: "8443"

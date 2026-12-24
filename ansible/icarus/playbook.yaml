@@ -274,8 +274,6 @@
             immediate: true
             state: enabled
           loop:
-            - name: SSH proxy (caddy-l4)
-              port: 22
             - name: Host SSH
               port: "{{ host_ssh_port }}"
             - name: HTTP
@@ -324,7 +322,7 @@
             state: present
 
         # Sorts before 40-redhat-crypto-policies.conf, so these values take precedence.
-        # Port 22 belongs to caddy-l4, so sshd must not listen there.
+        # Port 22 is unused, so sshd must not listen there.
         - name: ssh | Harden sshd_config
           ansible.builtin.copy:
             dest: /etc/ssh/sshd_config.d/10-icarus.conf

@@ -35,11 +35,11 @@ spec:
               - ports:
                   - port: "8080"
                     protocol: TCP
-          - # Forgejo over HTTPS hairpins to envoy-external
+          - # Forgejo over HTTPS hairpins to envoy-internal
             toEndpoints:
               - matchLabels:
                   k8s:io.kubernetes.pod.namespace: network
-                  gateway.networking.k8s.io/gateway-name: envoy-external
+                  gateway.networking.k8s.io/gateway-name: envoy-internal
             toPorts:
               - ports:
                   - port: "10443"
