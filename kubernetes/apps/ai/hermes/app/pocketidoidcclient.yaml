@@ -5,6 +5,8 @@ kind: PocketIDOIDCClient
 metadata:
   name: hermes
 spec:
+  # 24 h; the webapp session cookie lives this long before a silent refresh.
+  accessTokenDurationMinutes: 1440
   # IdP-side gate; the group CR lives in the private provisioning repo.
   allowedUserGroups:
     - name: hermes-admins
@@ -16,6 +18,8 @@ spec:
   isPublic: false
   launchUrl: https://hermes.bjw-s.dev
   pkceEnabled: true
+  # 90 days of inactivity; Pocket-ID rotates the token on every refresh.
+  refreshTokenDurationMinutes: 129600
   secret:
     keys:
       clientID: CLIENT_ID
