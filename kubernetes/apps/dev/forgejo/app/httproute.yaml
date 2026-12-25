@@ -25,13 +25,7 @@ spec:
             port: 443
             statusCode: 302
     - backendRefs:
-        - name: forgejo-anubis
-          port: 8080
-      filters:
-        - type: RequestHeaderModifier
-          requestHeaderModifier:
-            set:
-              - name: X-Real-Ip
-                value: "%DOWNSTREAM_REMOTE_ADDRESS_WITHOUT_PORT%"
+        - name: forgejo-http
+          port: 3000
       timeouts:
         request: 300s
