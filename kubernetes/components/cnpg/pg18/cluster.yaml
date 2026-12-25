@@ -38,17 +38,20 @@ spec:
         parameters:
           barmanObjectName: ${APP}-postgres
           serverName: ${CNPG_SERVER_NAME:=${APP}-postgres-pg18}
-  # The "minimal" flavour is the right one here: it is built for backup plugins,
-  # whereas the operator's default "system" flavour only exists to carry the
-  # in-core Barman Cloud binaries and is deprecated along with them.
+  # Shared cosign-verified ClusterImageCatalog; the "minimal" flavour is built for
+  # backup plugins (the "system" flavour is deprecated). Patch updates roll with it.
   #
   # MAJOR UPGRADES: do not edit this in place. Copy this directory to ../pg19, change
-  # the image major and the -pgNN suffix on CNPG_SERVER_NAME there, and repoint the
+  # the catalog major and the -pgNN suffix on CNPG_SERVER_NAME there, and repoint the
   # app's ks.yaml at it. pg_upgrade resets the timeline to 1 and the barman-cloud
   # plugin does not separate archives on its own, so reusing the prefix would let the
   # upgraded cluster overwrite the old one's WAL -- keeping both in one folder is what
-  # makes that impossible. Renovate is barred from major bumps on this image.
-  imageName: ghcr.io/cloudnative-pg/postgresql:18.7-minimal-trixie@sha256:ab3f69f6704b134a409636e74c0f7f6c6550826511687d9ae720ff0488612da0
+  # makes that impossible.
+  imageCatalogRef:
+    apiGroup: postgresql.cnpg.io
+    kind: ClusterImageCatalog
+    major: 18
+    name: home-operations-minimal-trixie
   instances: ${CNPG_INSTANCES:=1}
   plugins:
     # serverName is pinned rather than left to default to the cluster name, because

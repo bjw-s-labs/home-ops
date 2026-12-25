@@ -1,0 +1,81 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/postgresql.cnpg.io/clusterimagecatalog_v1.json
+# Mirror of the majors in use from the home-operations/cnpg-catalogs minimal-trixie catalog
+# (digests as of 2026-12-25); refresh from the published catalog when images update.
+apiVersion: postgresql.cnpg.io/v1
+kind: ClusterImageCatalog
+metadata:
+  name: home-operations-minimal-trixie
+spec:
+  images:
+    - extensions:
+        - image:
+            reference: ghcr.io/cloudnative-pg/pg-crash:0.3-202612221513-18-trixie@sha256:c9409435d3bb605ac1f287247cbfba005883706955d895e677352be41fbeeee1
+          name: pg-crash
+        - image:
+            reference: ghcr.io/cloudnative-pg/pg-ivm:1.17-202612221513-18-trixie@sha256:aba9ffd6c5f6a1967f1a9e060a9cb85ca7fd1637b99e58f0014445b643c169e5
+          name: pg-ivm
+        - image:
+            reference: ghcr.io/cloudnative-pg/pgaudit:18.1-202612221513-18-trixie@sha256:dc6f4a98c28e695b1cdaf35e04969536e8c291dbc1d5917cebf5624c1c1fa02c
+          name: pgaudit
+        - image:
+            reference: ghcr.io/cloudnative-pg/pgrouting:4.0.3-202612211314-18-trixie@sha256:992804e75802ece6dc8ae998794cda70dc0d6793eff07d9042873f08bf40199d
+          name: pgrouting
+        - image:
+            reference: ghcr.io/cloudnative-pg/pgvector:1.0.0-202612221513-18-trixie@sha256:9fe0b9d664c47f220b9de02adb96a4155bb69b8800e27cb02c5bc639d47ea1e4
+          name: pgvector
+        - env:
+            - name: GDAL_DATA
+              value: ${image_root}/share/gdal
+            - name: PROJ_DATA
+              value: ${image_root}/share/proj
+          image:
+            reference: ghcr.io/cloudnative-pg/postgis-extension:3.7.0-202612221513-18-trixie@sha256:74d2596a25f55c5e74dd9e9d049399547ab1a3cb9484fff28d9968133a92b67b
+          ld_library_path:
+            - system
+          name: postgis
+        - image:
+            reference: ghcr.io/cloudnative-pg/timescaledb-oss:2.32.0-202612221513-18-trixie@sha256:99bebd70a47e72b30fae744ea0975114152171afd5a87f7571333688c3b89960
+          name: timescaledb-oss
+        - image:
+            reference: ghcr.io/pgsty/cnpg/vchord:1.5.0-18@sha256:4d9b1d96766b90ca7b81627f7487b1425661daa1cb701ce0e1d42eedd2ca5b32
+          name: vchord
+        - image:
+            reference: ghcr.io/cloudnative-pg/wal2json:2.7-202612221513-18-trixie@sha256:c212212e93845ff0b12bb00e69173d558ae782954ccd8e88ef14f911aee770f3
+          name: wal2json
+      image: ghcr.io/cloudnative-pg/postgresql:18.7-202612210809-minimal-trixie@sha256:ab3f69f6704b134a409636e74c0f7f6c6550826511687d9ae720ff0488612da0
+      major: 18
+    - extensions:
+        - image:
+            reference: ghcr.io/cloudnative-pg/pg-crash:0.3-202612221513-19-trixie@sha256:cd3843c2e460d388cecb23516f228f6ed253a31dc7d4717bc4378a481d94e54b
+          name: pg-crash
+        - image:
+            reference: ghcr.io/cloudnative-pg/pg-ivm:1.17-202612221513-19-trixie@sha256:7b845d7df184cb80d89f11f389d54f8c62c48cd6d0a3922e9e2df257f6fd7b49
+          name: pg-ivm
+        - image:
+            reference: ghcr.io/cloudnative-pg/pgaudit:19.0-202612221513-19-trixie@sha256:810269645658598b668834ee0de77e572b96b26c04a0d1fbae0c81e81cbbae35
+          name: pgaudit
+        - image:
+            reference: ghcr.io/cloudnative-pg/pgrouting:4.0.3-202612211314-19-trixie@sha256:7aa0f3fe285dee59fa5351513ba0bf49522f332189ec68fa636ac7b0abe8545d
+          name: pgrouting
+        - image:
+            reference: ghcr.io/cloudnative-pg/pgvector:1.0.0-202612221513-19-trixie@sha256:5fd407c00776c8ec8d0a7773254b69150058688c98f1edfc3da3db204f09a894
+          name: pgvector
+        - env:
+            - name: GDAL_DATA
+              value: ${image_root}/share/gdal
+            - name: PROJ_DATA
+              value: ${image_root}/share/proj
+          image:
+            reference: ghcr.io/cloudnative-pg/postgis-extension:3.7.0-202612221513-19-trixie@sha256:728bf305efdcf9524934ad54befa1f8e73e03b4b680147c7212ca77b3b85f852
+          ld_library_path:
+            - system
+          name: postgis
+        - image:
+            reference: ghcr.io/pgsty/cnpg/vchord:1.5.0-19@sha256:b153163e0c6d131f946849c9fb18b4e40bd5da375d83585a0bcc45af84c0893f
+          name: vchord
+        - image:
+            reference: ghcr.io/cloudnative-pg/wal2json:2.7-202612221513-19-trixie@sha256:04a3f9ce3c79f7de8cca840d9387d6b4b4475b5bc5e5d9e57370d600c74ce248
+          name: wal2json
+      image: ghcr.io/cloudnative-pg/postgresql:19.0-202612210809-minimal-trixie@sha256:fadec19fa20bff42f0bdeeb340b990b1f82fcd15510b8dcc942f9f362a893206
+      major: 19

@@ -6,10 +6,13 @@ metadata:
   name: bookorbit
 spec:
   components:
-    - ../../../../components/cnpg/base
+    - ../../../../components/cnpg/pg18
+    - ../../../../components/cnpg/pgvector
     - ../../../../components/kopiur/backup
   dependsOn:
     - name: cloudnative-pg-barman-plugin
+      namespace: database
+    - name: cloudnative-pg-catalog
       namespace: database
   healthCheckExprs:
     - apiVersion: postgresql.cnpg.io/v1

@@ -5,8 +5,15 @@ kind: Kustomization
 metadata:
   name: kritika
 spec:
+  components:
+    - ../../../../components/cnpg/pg18
+    - ../../../../components/cnpg/vchord
   dependsOn:
     - name: cloudnative-pg
+      namespace: database
+    - name: cloudnative-pg-barman-plugin
+      namespace: database
+    - name: cloudnative-pg-catalog
       namespace: database
     - name: agentgateway-config
       namespace: ai
@@ -22,6 +29,13 @@ spec:
       current: status.conditions.filter(e, e.type == 'Ready').all(e, e.status == 'True')
   interval: 1h
   path: "./kubernetes/apps/dev/kritika/app"
+  postBuild:
+    substitute:
+      APP: kritika
+      CNPG_CAPACITY: 10Gi
+      CNPG_CPU_REQUEST: 100m
+      CNPG_MEMORY_LIMIT: 2Gi
+      CNPG_MEMORY_REQUEST: 512Mi
   prune: true
   sourceRef:
     kind: GitRepository
