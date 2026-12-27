@@ -386,12 +386,21 @@
             mode: "0644"
           register: docker_dropin
 
+        - name: docker | Order dockerd after the public-edge tunnel
+          ansible.builtin.copy:
+            src: templates/docker-after-public-edge.conf
+            dest: /etc/systemd/system/docker.service.d/20-after-public-edge.conf
+            owner: root
+            group: root
+            mode: "0644"
+          register: docker_ordering_dropin
+
         - name: docker | Enable and start Docker
           ansible.builtin.systemd:
             name: docker.service
             daemon_reload: true
             enabled: true
-            state: "{{ 'restarted' if docker_dropin is changed else 'started' }}"
+            state: "{{ 'restarted' if docker_dropin is changed or docker_ordering_dropin is changed else 'started' }}"
           when: not ansible_check_mode
 
         - name: docker | Create edge docker network
