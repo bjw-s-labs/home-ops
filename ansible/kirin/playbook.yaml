@@ -92,6 +92,30 @@
       tags:
         - ssh
       block:
+        - name: ssh | Read authorized public keys from 1Password
+          ansible.builtin.command:
+            argv:
+              - op
+              - read
+              - "{{ item }}"
+          delegate_to: localhost
+          become: false
+          loop:
+            - "op://Developer/rheuyl2qf53jedbi4tbhktzxcm/public key" # Personal SSH key
+            - "op://Private/lp2brbjduom4qp3ky6pmohfvya/public key" # iOS SSH Key
+          check_mode: false
+          changed_when: false
+          no_log: true
+          register: authorized_keys_raw
+
+        - name: ssh | Authorize public keys
+          ansible.posix.authorized_key:
+            user: "{{ admin_user }}"
+            key: "{{ item.stdout }}"
+            state: present
+          loop: "{{ authorized_keys_raw.results }}"
+          no_log: true
+
         # Sorts before 40-redhat-crypto-policies.conf, so these values take precedence.
         - name: ssh | Harden sshd_config
           ansible.builtin.copy:
