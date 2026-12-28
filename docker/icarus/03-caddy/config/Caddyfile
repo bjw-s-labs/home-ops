@@ -1,0 +1,63 @@
+{
+	email {$CADDY_ACME_EMAIL}
+	acme_dns desec {$CADDY_DESEC_TOKEN}
+	tls_resolvers 1.1.1.1 1.0.0.1
+	auto_https disable_redirects
+	https_port 8443
+
+	layer4 {
+		:443 {
+			matching_timeout 15s
+			@local tls sni {$VPS_LOCAL_HOSTS}
+			route @local {
+				proxy {
+					proxy_protocol v2
+					upstream 127.0.0.1:8443
+				}
+			}
+			route {
+				proxy {
+					proxy_protocol v2
+					upstream 10.1.6.41:8443
+				}
+			}
+		}
+	}
+
+	servers :8443 {
+		listener_wrappers {
+			proxy_protocol {
+				timeout 2s
+				allow 127.0.0.1/32
+			}
+			tls
+		}
+	}
+
+	log default {
+		output stdout
+		format json
+	}
+}
+
+*.bjw-s.dev {
+	tls {
+		protocols tls1.3
+		curves x25519mlkem768 x25519 secp256r1
+		propagation_delay 5m
+		propagation_timeout 6m
+	}
+	@doco host icarus-doco-cd.bjw-s.dev
+	handle @doco {
+		reverse_proxy doco-cd:8880
+	}
+
+	@gatus host icarus-gatus.bjw-s.dev
+	handle @gatus {
+		reverse_proxy gatus:8080
+	}
+
+	handle {
+		respond 404
+	}
+}

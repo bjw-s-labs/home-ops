@@ -3,16 +3,16 @@ name: caddy-l4
 
 services:
   caddy:
-    image: ghcr.io/bjw-s-labs/caddy-l4:2.11.9
-    container_name: caddy-l4
+    image: ghcr.io/bjw-s-labs/caddy-l4:2.11.9@sha256:dc8aee307e5e78d5d56ddcc57449c03eaa65772c9ef44a0aebeca714e056bfb9
+    container_name: caddy
     restart: unless-stopped
     environment:
       CADDY_ACME_EMAIL: ${CADDY_ACME_EMAIL}
+      CADDY_DESEC_TOKEN: ${CADDY_DESEC_TOKEN}
       VPS_LOCAL_HOSTS: >-
         icarus-doco-cd.bjw-s.dev
         icarus-gatus.bjw-s.dev
     ports:
-      - 80:80
       - 443:443
     volumes:
       - caddy-data:/data

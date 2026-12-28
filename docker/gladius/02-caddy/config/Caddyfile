@@ -1,0 +1,27 @@
+{
+	email {$CADDY_ACME_EMAIL}
+	acme_dns desec {$CADDY_DESEC_TOKEN}
+	tls_resolvers 1.1.1.1 1.0.0.1
+	servers {
+		protocols h1 h2 h3
+	}
+}
+
+(gladius_tls) {
+	tls {
+		protocols tls1.3
+		curves x25519mlkem768 x25519 secp256r1
+		propagation_delay 5m
+		propagation_timeout 6m
+	}
+}
+
+*.bjw-s.dev {
+	import gladius_tls
+	respond 404
+}
+
+s3.bjw-s.dev {
+	import gladius_tls
+	reverse_proxy 10.1.1.12:9000
+}

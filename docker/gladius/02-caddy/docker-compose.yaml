@@ -1,0 +1,40 @@
+---
+name: caddy-l4
+networks:
+  apps:
+    name: apps
+    external: false
+services:
+  caddy:
+    command: ["caddy", "docker-proxy"]
+    configs:
+      - source: caddyfile
+        target: /etc/caddy/Caddyfile
+    container_name: caddy
+    environment:
+      CADDY_ACME_EMAIL: ${CADDY_ACME_EMAIL}
+      CADDY_DESEC_TOKEN: ${CADDY_DESEC_TOKEN}
+      CADDY_DOCKER_CADDYFILE_PATH: /etc/caddy/Caddyfile
+      CADDY_INGRESS_NETWORKS: apps
+    image: ghcr.io/bjw-s-labs/caddy-l4:2.11.9@sha256:dc8aee307e5e78d5d56ddcc57449c03eaa65772c9ef44a0aebeca714e056bfb9
+    labels:
+      dexd.enabled: 'true'
+      dexd.hosts.ingress.hostnames: ingress-gladius.bjw-s.dev
+      dexd.hosts.s3.hostnames: s3.bjw-s.dev
+      dexd.hosts.s3.target: ingress-gladius.bjw-s.dev
+    networks:
+      - apps
+    ports:
+      - 10.1.6.21:80:80
+      - 10.1.6.21:443:443
+    restart: unless-stopped
+    volumes:
+      - caddy-data:/data
+      - caddy-config:/config
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+volumes:
+  caddy-data:
+  caddy-config:
+configs:
+  caddyfile:
+    file: ./config/Caddyfile
