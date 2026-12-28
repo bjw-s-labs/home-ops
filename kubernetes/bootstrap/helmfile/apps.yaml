@@ -46,20 +46,20 @@ releases:
     needs:
       - kube-system/cilium
 
-  - name: cert-manager
+  - name: cert-manager-webhook-desec
     namespace: cert-manager
     needs:
       - kube-system/coredns
 
-  - name: cert-manager-webhook-ovh
+  - name: cert-manager
     namespace: cert-manager
     needs:
-      - cert-manager/cert-manager
+      - cert-manager/cert-manager-webhook-desec
 
   - name: external-secrets
     namespace: external-secrets
     needs:
-      - cert-manager/cert-manager-webhook-ovh
+      - cert-manager/cert-manager
 
   - name: onepassword-connect
     namespace: external-secrets

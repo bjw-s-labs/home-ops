@@ -1,0 +1,86 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/helm.toolkit.fluxcd.io/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: externaldns-desec
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: externaldns-desec
+  interval: 30m
+  # Wait for the webhook to load the zone before ExternalDNS starts.
+  postRenderers:
+    - kustomize:
+        patches:
+          - patch: |
+              - op: test
+                path: /spec/template/spec/containers/1/name
+                value: webhook
+              - op: add
+                path: /spec/template/spec/initContainers
+                value: []
+              - op: move
+                from: /spec/template/spec/containers/1
+                path: /spec/template/spec/initContainers/0
+              - op: add
+                path: /spec/template/spec/initContainers/0/restartPolicy
+                value: Always
+              - op: add
+                path: /spec/template/spec/initContainers/0/startupProbe
+                value:
+                  failureThreshold: 150
+                  httpGet:
+                    path: /readyz
+                    port: http-webhook
+                  periodSeconds: 2
+                  timeoutSeconds: 3
+            target:
+              kind: Deployment
+              name: externaldns-desec
+  values:
+    domainFilters:
+      - bjw-s.dev
+    extraArgs:
+      - --crd-source-apiversion=externaldns.k8s.io/v1alpha1
+      - --crd-source-kind=DNSEndpoint
+      - --gateway-name=envoy-external
+    extraVolumes:
+      - name: desec-credentials
+        secret:
+          secretName: externaldns-desec-secret
+    fullnameOverride: externaldns-desec
+    logLevel: info
+    podAnnotations:
+      secret.reloader.stakater.com/reload: externaldns-desec-secret
+    policy: upsert-only
+    provider:
+      name: webhook
+      webhook:
+        env:
+          - name: DESEC_DOMAIN_FILTER
+            value: bjw-s.dev
+          - name: DESEC_TOKEN_FILE
+            value: /etc/desec/token
+          - name: WEBHOOK_REFRESH_INTERVAL
+            value: 10m
+        extraVolumeMounts:
+          - mountPath: /etc/desec
+            name: desec-credentials
+            readOnly: true
+        image:
+          repository: ghcr.io/desec-community/external-dns-desec-webhook-rs
+          tag: v0.1.3@sha256:7db898889d01f5ac05ba2ffff6118e33d1f8fab3aecc1e1a986662a6b84bf8f7
+        readinessProbe:
+          httpGet:
+            path: /readyz
+            port: http-webhook
+    registry: txt
+    serviceMonitor:
+      enabled: true
+    sources:
+      - crd
+      - gateway-httproute
+    triggerLoopOnEvent: true
+    txtOwnerId: main
+    txtPrefix: externaldns-%{record_type}.

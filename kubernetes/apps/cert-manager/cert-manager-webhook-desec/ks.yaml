@@ -3,15 +3,15 @@
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: cert-manager-webhook-ovh
+  name: cert-manager-webhook-desec
 spec:
   healthChecks:
     - apiVersion: helm.toolkit.fluxcd.io/v2
       kind: HelmRelease
-      name: cert-manager-webhook-ovh
+      name: cert-manager-webhook-desec
       namespace: cert-manager
   interval: 1h
-  path: "./kubernetes/apps/cert-manager/cert-manager-webhook-ovh/app"
+  path: "./kubernetes/apps/cert-manager/cert-manager-webhook-desec/app"
   prune: true
   sourceRef:
     kind: GitRepository

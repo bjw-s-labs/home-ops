@@ -3,12 +3,12 @@
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: OCIRepository
 metadata:
-  name: externaldns-ovh
+  name: cert-manager-webhook-desec
 spec:
   interval: 15m
   layerSelector:
     mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
     operation: copy
   ref:
-    tag: 1.24.0
-  url: oci://registry.k8s.io/external-dns/charts/external-dns
+    tag: 2.0.2
+  url: oci://ghcr.io/su541/helm/cert-manager-desec-webhook
