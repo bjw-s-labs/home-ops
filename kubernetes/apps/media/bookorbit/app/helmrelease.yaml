@@ -101,7 +101,7 @@ spec:
           - fromEndpoints:
               - matchLabels:
                   k8s:io.kubernetes.pod.namespace: network
-                  gateway.networking.k8s.io/gateway-name: envoy-internal
+                  gateway.networking.k8s.io/gateway-name: envoy-legacy
               - matchLabels:
                   k8s:io.kubernetes.pod.namespace: media
                   app.kubernetes.io/name: bindery
@@ -136,7 +136,7 @@ spec:
         hostnames:
           - bookorbit.bjw-s.dev
         parentRefs:
-          - name: envoy-internal
+          - name: envoy-legacy
             namespace: network
     service:
       app:
